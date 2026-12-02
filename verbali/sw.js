@@ -1,6 +1,6 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano i modelli o la pagina.
-var VERSIONE = 'verbali-v3';
+var VERSIONE = 'verbali-v4';
 var FILE = ['./', './index.html', './moduli.json', './modelli1.zip', './modelli2.zip', './modelli3.zip', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }).then(function(){ return self.skipWaiting(); }));

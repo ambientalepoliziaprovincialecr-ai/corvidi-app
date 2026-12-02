@@ -103,10 +103,22 @@ function apriVisure(){
 }
 function apriPortale(valore){
   if (valore) copiaTesto(valore);
+  scriviLS('attesa_visura', Date.now());   // al ritorno nell'app si propone subito di caricare il PDF
+  chiudiFoglio();
   window.open(PORTALE_URL, '_blank');
+}
+// Ritorno dal Portale: bottone grande per caricare il PDF appena scaricato (Android lo mostra tra i "Recenti")
+function proponiCaricaVisura(){
+  var t = leggiLS('attesa_visura', 0);
+  if (!modCorrente || !t || Date.now() - t > 60 * 60 * 1000) return;
+  if ($('foglio').style.display === 'flex') return;
+  apriFoglio('Bentornato nel verbale', '<p class="nota" style="margin-top:0;font-size:15px">Hai scaricato la visura dal Portale? Toccala qui sotto: nella lista è in cima, tra i file <b>Recenti</b> o in <b>Download</b>.</p>' +
+    '<button class="btn pieno largo" style="min-height:64px;font-size:18px" onclick="scegliVisuraDopoPortale()">📄 Carica la visura appena scaricata</button>' +
+    '<button class="btn largo" onclick="nonOraVisura()">Non ora</button>');
 }
 function caricaVisure(files){
   if (!files || !files.length || !modCorrente) return;
+  try { localStorage.removeItem('attesa_visura'); } catch(e){}
   chiudiFoglio();
   if (!window.pdfjsLib) { stato('Lettore PDF non caricato: riprova con la linea', 'err'); return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
@@ -275,3 +287,5 @@ function apriPagoPA(){
   });
   apriFoglio('PagoPA', h);
 }
+function scegliVisuraDopoPortale(){ try { localStorage.removeItem('attesa_visura'); } catch(e){} $('filePdf').click(); }
+function nonOraVisura(){ try { localStorage.removeItem('attesa_visura'); } catch(e){} chiudiFoglio(); }

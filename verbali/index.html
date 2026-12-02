@@ -16,7 +16,12 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
-header{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:10px 16px 12px}
+header{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:10px 16px 12px;display:flex;align-items:center;gap:10px}
+.testa-sx{flex:1;min-width:0}
+#boxTarga{display:flex;flex-direction:column;align-items:flex-end}
+#boxTarga label{font-size:10px;font-weight:700;letter-spacing:1px;color:#d2e2e6;margin-bottom:2px}
+#targaRapida{width:132px;height:42px;border:2px solid #fff;border-radius:8px;background:#fff;color:#123;font-size:19px;font-weight:800;text-align:center;letter-spacing:1px;text-transform:uppercase;outline:none}
+#targaRapida::placeholder{color:#9ab;font-weight:600;font-size:14px;letter-spacing:0}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:1px;color:#d2e2e6}
 h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .wrap{max-width:720px;margin:0 auto;padding:12px 16px 120px}
@@ -77,8 +82,11 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 </head>
 <body>
 <header>
-  <div class="eyebrow">PROVINCIA DI CREMONA · POLIZIA LOCALE</div>
-  <h1 id="testata">Verbali</h1>
+  <div class="testa-sx">
+    <div class="eyebrow">PROVINCIA DI CREMONA · POLIZIA LOCALE</div>
+    <h1 id="testata">Verbali</h1>
+  </div>
+  <div id="boxTarga"><label for="targaRapida">TARGA</label><input id="targaRapida" type="text" maxlength="10" placeholder="AB123CD" autocapitalize="characters" autocomplete="off" oninput="salvaTargaRapida()"></div>
 </header>
 
 <div class="wrap" id="vistaHome">
@@ -89,6 +97,7 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
   <div id="pannelloModuli">
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
+    <div class="stato" style="margin-top:-4px">Versione 4 · 02/12 sera</div>
     <div id="elenco"></div>
   </div>
   <div id="pannelloFatti" style="display:none">
@@ -145,7 +154,7 @@ fetch('moduli.json').then(function(r){ return r.json(); }).then(function(m){
   MODULI = m; disegnaElenco();
   // Android puo' chiudere l'app mentre si e' nel Portale: si riapre il modulo che si stava compilando (se ha dati non creati)
   var aperto = leggiLS('modulo_aperto', null);
-  if (aperto != null && MODULI[aperto] && leggiLS('bozza_' + aperto, null)) apriModulo(aperto);
+  if (aperto != null && MODULI[aperto] && leggiLS('bozza_' + aperto, null)) { apriModulo(aperto); setTimeout(proponiCaricaVisura, 600); }
   else controllaVisureInArrivo();
   // i modelli sono in 3 pacchetti (modelli1/2/3.zip)
   return Promise.all([1, 2, 3].map(function(n){
@@ -232,6 +241,8 @@ function apriModulo(id, datiSalvati){
   if (sezione !== null) h += '</div></div>';
   $('modulo').innerHTML = h;
   $('datalists').innerHTML = datalistMemoria();
+  mettiTargaRapida(m);
+  $('boxTarga').style.display = 'none';
   var st = '<button class="btn" onclick="apriVisure()">🔎 Visure Portale</button><button class="btn" onclick="apriCopiaVerbale()">📋 Copia da verbale fatto</button>';
   if (haImporti(m)) st += '<button class="btn" onclick="apriPagoPA()">💶 PagoPA</button>';
   $('strumenti').innerHTML = st;
@@ -268,7 +279,11 @@ function controllaVisureInArrivo(){
     });
   }).catch(function(){});
 }
-document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden' && modCorrente && JSON.stringify(leggiDati()) !== appenaCreato) salvaBozza(); });
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState === 'hidden' && modCorrente && JSON.stringify(leggiDati()) !== appenaCreato) salvaBozza();
+  if (document.visibilityState === 'visible') setTimeout(proponiCaricaVisura, 400);
+});
+window.addEventListener('focus', function(){ setTimeout(proponiCaricaVisura, 400); });
 function leggiDati(){
   var d = {}, m = modCorrente;
   for (var i = 0; i < m.campi.length; i++) {
@@ -278,6 +293,22 @@ function leggiDati(){
   }
   return d;
 }
+// ── TARGA RAPIDA (in alto a destra nella prima schermata) ──
+function salvaTargaRapida(){
+  var el = $('targaRapida'), v = el.value.toUpperCase().replace(/\s+/g, '');
+  if (el.value !== v) el.value = v;
+  scriviLS('targa_rapida', v);
+}
+function mettiTargaRapida(m){
+  var v = leggiLS('targa_rapida', '');
+  if (!v) return;
+  m.campi.forEach(function(c){
+    if (c.Type === 'Checkbox' || ['Targa', 'Veicolo targato', 'Targa/Telaio'].indexOf(c.Label) < 0) return;
+    var el = document.getElementById('c_' + c.Name);
+    if (el && el.value.trim() === '') el.value = v;
+  });
+}
+try { $('targaRapida').value = leggiLS('targa_rapida', ''); } catch(e){}
 function salvaBozza(){ if (modCorrente) scriviLS('bozza_' + modCorrente.id, leggiDati()); }
 function copiaTrasgressore(){
   var mp = modCorrente.copiaProprietario;
@@ -297,6 +328,8 @@ function tornaHome(daHistory){
   modCorrente = null;
   try { localStorage.removeItem('modulo_aperto'); } catch(e){}
   $('testata').textContent = 'Verbali';
+  $('boxTarga').style.display = '';
+  try { $('targaRapida').value = leggiLS('targa_rapida', ''); } catch(e){}
   $('vistaModulo').style.display = 'none';
   $('barraModulo').style.display = 'none';
   $('vistaHome').style.display = 'block';
@@ -364,7 +397,8 @@ function creaVerbale(){
     registraFatto(m, dati, nome);
     try { salvaMemoria(m, dati); salvaControllo(m, dati); } catch(e){}
     try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
-    appenaCreato = JSON.stringify(dati);   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
+    appenaCreato = JSON.stringify(dati);
+    scriviLS('targa_rapida', '');   // veicolo finito: la casella in alto riparte vuota per il prossimo   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
     $('esitoTesto').textContent = nome + ' — tocca "Apri / Stampa" e scegli Collabora Office.';
     $('esito').style.display = 'flex';
   }).catch(function(e){ alert('Errore nella creazione: ' + e.message); })
