@@ -173,6 +173,23 @@ select.modal-input{-webkit-appearance:none;appearance:none}
 .nav-mese-btn:active{background:#f1f5f9;}
 .nav-mese-label{font-family:var(--display);font-size:18px;letter-spacing:2px;cursor:pointer;}
 #view-archivio{display:none;}
+/* I MIEI TURNI (02/12/2026) */
+#btnMiei{display:block;width:calc(100% - 32px);max-width:680px;margin:4px auto 6px;min-height:48px;padding:10px;border-radius:10px;border:2px solid #16a34a;background:rgba(22,163,74,.08);color:#166534;font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+#btnMiei.attivo{border-color:var(--accent);background:rgba(59,130,246,.08);color:#1558b0}
+#view-miei{display:none}
+.miei-wrap{max-width:680px;margin:0 auto;padding:10px 12px 40px}
+.miei-chi{font-family:var(--mono);font-size:12px;color:var(--muted);margin:2px 0 10px}
+.miei-riep{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.miei-riep span{font-family:var(--mono);font-size:11px;font-weight:600;border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:4px 10px;color:var(--text)}
+.miei-riga{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.miei-riga.oggi{border:2px solid var(--accent)}
+.miei-riga.passato{opacity:.55}
+.miei-data{font-family:var(--mono);font-size:12px;font-weight:600;width:62px;flex-shrink:0;line-height:1.25}
+.miei-data small{display:block;font-size:10px;font-weight:400;color:var(--muted)}
+.miei-riga .sbadge{margin-bottom:0;flex-shrink:0;min-width:74px;text-align:center}
+.miei-det{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.4}
+.sX{background:#e5e7eb;color:#6b7280}
+.miei-vuoto{font-family:var(--mono);font-size:12px;color:var(--muted);padding:20px 4px;text-align:center}
 .archivio-wrap{max-width:680px;margin:0 auto;padding:16px 12px 40px;}
 .archivio-title{font-family:var(--display);font-size:24px;letter-spacing:2px;margin-bottom:4px;}
 .archivio-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;}
@@ -265,6 +282,8 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
   <button class="banner-modifica-close" onclick="chiudiBanner()">×</button>
 </div>
 
+<button id="btnMiei" onclick="cambiaMiei()">👤 I miei turni del mese</button>
+
 <div class="nav-tabs" id="navTabs">
   <button class="nav-tab active" id="tab-cal" onclick="switchTab('cal')">📅 CALENDARIO</button>
   <button class="nav-tab" id="tab-archivio" onclick="switchTab('archivio')">🗂 ARCHIVIO</button>
@@ -311,6 +330,23 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
       <div class="day-count" id="day-count"></div>
     </div>
     <div class="sections" id="day-grid"></div>
+  </div>
+</div>
+<div id="view-miei">
+  <div class="nav-mese">
+    <button class="nav-mese-btn" onclick="cambioMese(-1)">‹ Prec</button>
+    <span class="nav-mese-label" id="mieiMeseLabel"></span>
+    <button class="nav-mese-btn" onclick="cambioMese(1)">Succ ›</button>
+  </div>
+  <div class="miei-wrap">
+    <div class="cal-title">I MIEI TURNI</div>
+    <div class="miei-chi" id="mieiChi"></div>
+    <div id="mieiScelta" style="display:none;margin-bottom:12px">
+      <div class="modal-label" style="margin-top:0">Il tuo nome non è nell'elenco turni: scegli di chi vedere i turni</div>
+      <select class="modal-input" id="mieiSelect" onchange="sceltaAgenteMiei(this.value)"></select>
+    </div>
+    <div class="miei-riep" id="mieiRiep"></div>
+    <div id="mieiLista"></div>
   </div>
 </div>
 <footer id="footer-txt">TURNI PP CREMONA · TOCCA UNA CARD PER MODIFICARE</footer>
@@ -565,6 +601,7 @@ function applicaDati(data, anno, mese, daCache){
       if(rifresco){
         if(giornoAperto){ currentDay = giornoAperto; showDay(giornoAperto); }
         if (operatoreCorrente) document.getElementById('operatoreBadge').textContent = '👤 '+operatoreCorrente;
+        if (modalitaMiei && !giornoAperto) mostraMiei();
         return;
       }
       // Mostra il calendario (non il giorno) dopo caricamento dati
@@ -586,6 +623,7 @@ function applicaDati(data, anno, mese, daCache){
       if (operatoreCorrente) {
         document.getElementById('operatoreBadge').textContent = '👤 '+operatoreCorrente;
       }
+      if (modalitaMiei) mostraMiei();
 }
 
 function loadData(anno, mese){
@@ -650,12 +688,109 @@ function buildCal(){
 }
 
 function showCal(){
+  if(modalitaMiei){ mostraMiei(); return; }
   document.getElementById('view-cal').style.display='block';
   document.getElementById('view-day').style.display='none';
+  document.getElementById('view-miei').style.display='none';
+}
+
+// ── I MIEI TURNI (02/12/2026) ─────────────────────────────
+var modalitaMiei = false;
+try { modalitaMiei = localStorage.getItem('turni_miei') === '1'; } catch(e){}
+function aggiornaBtnMiei(){
+  var b=document.getElementById('btnMiei'); if(!b) return;
+  b.textContent = modalitaMiei ? '👥 Vedi i turni di tutti' : '👤 I miei turni del mese';
+  b.className = modalitaMiei ? 'attivo' : '';
+}
+function cambiaMiei(){
+  modalitaMiei = !modalitaMiei;
+  try { localStorage.setItem('turni_miei', modalitaMiei?'1':'0'); } catch(e){}
+  aggiornaBtnMiei();
+  switchTab('cal');
+}
+function normNome(n){ return String(n||'').trim().toUpperCase(); }
+function agenteMiei(){
+  if(!SCHED || !SCHED.agents) return null;
+  var nomi=[normNome(operatoreCorrente)];
+  try { nomi.push(normNome(localStorage.getItem('turni_miei_agente'))); } catch(e){}
+  for(var k=0;k<nomi.length;k++){
+    if(!nomi[k]) continue;
+    for(var i=0;i<SCHED.agents.length;i++){ if(normNome(SCHED.agents[i].nome)===nomi[k]) return {agente:SCHED.agents[i], mio:(k===0)}; }
+  }
+  return null;
+}
+function sceltaAgenteMiei(v){
+  try { localStorage.setItem('turni_miei_agente', v); } catch(e){}
+  mostraMiei();
+}
+function mostraMiei(){
+  document.getElementById('view-cal').style.display='none';
+  document.getElementById('view-day').style.display='none';
+  document.getElementById('view-miei').style.display='block';
+  document.getElementById('mieiMeseLabel').textContent = MESI_IT[viewingMonth-1].toUpperCase()+' '+viewingYear;
+  var lista=document.getElementById('mieiLista'), riep=document.getElementById('mieiRiep');
+  var scelta=document.getElementById('mieiScelta'), chi=document.getElementById('mieiChi');
+  lista.innerHTML=''; riep.innerHTML='';
+  if(!SCHED || !SCHED.agents){ chi.textContent=''; scelta.style.display='none'; lista.innerHTML='<div class="miei-vuoto">Caricamento turni...</div>'; return; }
+  var trovato=agenteMiei();
+  if(!trovato || !trovato.mio){
+    var sel=document.getElementById('mieiSelect'), att=trovato?trovato.agente.nome:'';
+    var h='<option value="">— scegli —</option>';
+    for(var i=0;i<SCHED.agents.length;i++){ var n=SCHED.agents[i].nome; h+='<option value="'+esc(n)+'"'+(n===att?' selected':'')+'>'+esc(n)+'</option>'; }
+    sel.innerHTML=h; scelta.style.display='block';
+  } else scelta.style.display='none';
+  if(!trovato){ chi.textContent='👤 '+(operatoreCorrente||'—'); lista.innerHTML='<div class="miei-vuoto">Nessun turno trovato per questo nome nel mese.</div>'; return; }
+  var ag=trovato.agente;
+  chi.textContent='👤 '+ag.nome.toUpperCase()+' · '+MESI_IT[viewingMonth-1]+' '+viewingYear;
+  var cont={M:0,P:0,C:0,RIP:0,F:0,REC:0,REP:0};
+  var mv=viewingMonth<10?'0'+viewingMonth:String(viewingMonth);
+  var ngg=new Date(viewingYear,viewingMonth,0).getDate(), html='';
+  for(var d=1; d<=ngg; d++){
+    var dv=viewingYear+'-'+mv+'-'+pad(d);
+    var g=ag.giorni[dv];
+    var dt=new Date(viewingYear,viewingMonth-1,d);
+    var turno=g?g.turno:'—';
+    if(g){
+      if(isCentrale(turno)) cont.C++;
+      else if(turno==='7/13') cont.M++;
+      else if(turno==='13/19'||turno==='12,30/18,30') cont.P++;
+      else if(turno==='RIPOSO') cont.RIP++;
+      else if(turno==='FERIE') cont.F++;
+      else if(isRec(turno)) cont.REC++;
+      if(g.rep) cont.REP++;
+    }
+    var sc=g?scls(turno):'X';
+    var det=[];
+    var or=turno==='7/13'?'07:00–13:00':turno==='13/19'?'13:00–19:00':turno==='12,30/18,30'?'12:30–18:30':'';
+    if(or) det.push('⏱ '+or);
+    if(g && isRec(turno)) det.push('🔄 Recupero');
+    else if(g && !isCentrale(turno) && g.nota) det.push('📋 '+esc(g.nota));
+    if(FESTE[dv]) det.push('★ '+esc(FESTE[dv]));
+    var repTag=(g&&g.rep)?'<span class="rep-tag">🔔 REPERIBILE</span>':'';
+    var cls='miei-riga'+(dv===todayStr?' oggi':'')+(dv<todayStr?' passato':'');
+    html+='<div class="'+cls+'" data-date="'+dv+'" onclick="apriGiornoMiei(\''+dv+'\')">'+
+      '<div class="miei-data">'+GG_IT[dt.getDay()].substring(0,3).toUpperCase()+' '+pad(d)+'<small>'+pad(d)+'/'+mv+'</small></div>'+
+      '<span class="sbadge s'+sc+'">'+esc(g?(isCentrale(turno)?'CENTRALE':turno):'—')+'</span>'+
+      '<div class="miei-det">'+det.join('<br>')+(repTag?(det.length?'<br>':'')+repTag:'')+'</div></div>';
+  }
+  lista.innerHTML=html;
+  var r=[];
+  if(cont.M) r.push('☀️ '+cont.M+' mattine');
+  if(cont.P) r.push('🌇 '+cont.P+' pomeriggi');
+  if(cont.C) r.push('🚨 '+cont.C+' centrale');
+  if(cont.RIP) r.push('😴 '+cont.RIP+' riposi');
+  if(cont.F) r.push('🏖️ '+cont.F+' ferie');
+  if(cont.REC) r.push('🔄 '+cont.REC+' recuperi');
+  if(cont.REP) r.push('🔔 '+cont.REP+' reperibilità');
+  riep.innerHTML=r.map(function(x){return '<span>'+x+'</span>';}).join('');
+}
+function apriGiornoMiei(dv){
+  currentDay=dv; buildCal(); showDay(dv);
 }
 
 function showDay(dv){
   document.getElementById('view-cal').style.display='none';
+  document.getElementById('view-miei').style.display='none';
   document.getElementById('view-day').style.display='block';
   var p=dv.split('-');
   var date=new Date(+p[0],+p[1]-1,+p[2]);
@@ -1043,6 +1178,7 @@ window.onload = function(){
           operatoreCorrente = verifica.nome;
           try { localStorage.setItem('turni_operatore', verifica.nome); } catch(e) {}
           document.getElementById('operatoreBadge').textContent = '👤 ' + verifica.nome;
+          if (modalitaMiei && document.getElementById('view-miei').style.display==='block') mostraMiei();
         } else {
           idTokenCorrente = null;
           mostraLoginGoogle();
@@ -1167,6 +1303,8 @@ function switchTab(tab){
   document.getElementById('tab-art24').className = 'nav-tab' + (tab==='art24'?' active':'');
   document.getElementById('view-cal').style.display = tab==='cal' ? 'block' : 'none';
   document.getElementById('view-day').style.display = 'none';
+  document.getElementById('view-miei').style.display = 'none';
+  if(tab==='cal' && modalitaMiei){ document.getElementById('view-cal').style.display='none'; mostraMiei(); }
   document.getElementById('view-archivio').style.display = tab==='archivio' ? 'block' : 'none';
   document.getElementById('view-art24').style.display = tab==='art24' ? 'block' : 'none';
   if(tab==='archivio') buildArchivio();
@@ -1316,6 +1454,7 @@ window.addEventListener('load',function(){
   }catch(e){}
 
   aggiornaNavMese();
+  aggiornaBtnMiei();
   // Il caricamento dati parte SOLO dopo che il login (token condiviso o
   // Google fresco) è stato verificato con successo — vedi window.onload
   // sopra e handleGoogleCredentialResponse. Chiamarlo anche qui creava
