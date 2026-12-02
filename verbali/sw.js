@@ -1,6 +1,6 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano i modelli o la pagina.
-var VERSIONE = 'verbali-v6';
+var VERSIONE = 'verbali-v3';
 var FILE = ['./', './index.html', './moduli.json', './modelli1.zip', './modelli2.zip', './modelli3.zip', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }).then(function(){ return self.skipWaiting(); }));
@@ -32,9 +32,7 @@ self.addEventListener('fetch', function(e){
     e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(function(r){ return r || fetch(e.request); }));
     return;
   }
-  // pagina e programmi: sempre la versione nuova dal sito (niente copia vecchia del browser), se manca la linea quella salvata
-  var richiesta = new URL(e.request.url).origin === self.location.origin ? new Request(e.request, {cache: 'no-cache'}) : e.request;
-  e.respondWith(fetch(richiesta).then(function(r){
+  e.respondWith(fetch(e.request).then(function(r){
     if (r && r.ok) { var copia = r.clone(); caches.open(VERSIONE).then(function(c){ c.put(e.request, copia); }); }
     return r;
   }).catch(function(){ return caches.match(e.request, {ignoreSearch: true}); }));
