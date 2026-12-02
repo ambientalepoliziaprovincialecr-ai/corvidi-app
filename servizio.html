@@ -605,11 +605,22 @@ const URL_GS = 'https://script.google.com/macros/s/AKfycbygrmN4IYr7MDr8gEZrNxjVR
 const URL_TURNI = 'https://script.google.com/macros/s/AKfycbyVBPIGRRJigXuoQsHialZiFugbN-jKRM-rB6jUnKHw7w52AE_H9rVr20TYxE-sazMs/exec';
 
 // Lista agenti default
-var DEFAULT_AGENTI = ['ARISI','BANDERA','BORRINI','CAMBIATI','CHIODA','COLLA','FUSARI','GUARNERI','PREANI','RIZZI','TRENTAROSSI','VIVIANI'];
+var DEFAULT_AGENTI = ['ARISI','BANDERA','BORRINI','CAMBIATI','CHIODA','COLLA','FUSARI','GUARNERI','PREANI','RIZZI','ROLLO','TRENTAROSSI','VIVIANI'];
 let agenti = (function(){
   var saved = localStorage.getItem('servizio_agenti_v1');
   if (saved) {
-    try { var arr = JSON.parse(saved); if (Array.isArray(arr) && arr.length) return arr; } catch(e){}
+    try { var arr = JSON.parse(saved); if (Array.isArray(arr) && arr.length) {
+      // 02/12/2026: nomi nuovi aggiunti UNA volta anche alla lista gia' salvata sul telefono
+      try {
+        var fatti = JSON.parse(localStorage.getItem('servizio_agenti_nuovi') || '[]');
+        ['ROLLO'].forEach(function(n){
+          if (fatti.indexOf(n) === -1) { if (arr.indexOf(n) === -1) { arr.push(n); arr.sort(); } fatti.push(n); }
+        });
+        localStorage.setItem('servizio_agenti_nuovi', JSON.stringify(fatti));
+        localStorage.setItem('servizio_agenti_v1', JSON.stringify(arr));
+      } catch(e2){}
+      return arr;
+    } } catch(e){}
   }
   return DEFAULT_AGENTI.slice();
 })();

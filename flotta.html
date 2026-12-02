@@ -574,7 +574,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.getElemen
   </div>
   <div class="filter-row">
     <select class="form-select" id="filtraTarga" onchange="renderStorico()"><option value="">Tutte le targhe</option><option value="YA632AS">YA632AS (AUTO 1)</option><option value="YA358AV">YA358AV (AUTO 2)</option><option value="YA772AL">YA772AL (AUTO 3)</option><option value="YA773AL">YA773AL (AUTO 4)</option><option value="YA743AB">YA743AB (AUTO 5)</option><option value="YA256AX">YA256AX (AUTO 6)</option><option value="YA295AP">YA295AP (AUTO 7)</option><option value="YA365AM">YA365AM (AUTO 8)</option><option value="YA754AP">YA754AP (AUTO 9)</option><option value="YA438AR">YA438AR (AUTO 10)</option></select>
-    <select class="form-select" id="filtraConducente" onchange="renderStorico()"> <option value="">Tutti</option> <option>ARISI</option><option>BANDERA</option><option>BORRINI</option> <option>CAMBIATI</option><option>CHIODA</option><option>COLLA</option><option>FUSARI</option> <option>GUARNERI</option><option>PREANI</option><option>RIZZI</option><option>TRENTAROSSI</option><option>VIVIANI</option> </select>
+    <select class="form-select" id="filtraConducente" onchange="renderStorico()"> <option value="">Tutti</option> <option>ARISI</option><option>BANDERA</option><option>BORRINI</option> <option>CAMBIATI</option><option>CHIODA</option><option>COLLA</option><option>FUSARI</option> <option>GUARNERI</option><option>PREANI</option><option>RIZZI</option><option>ROLLO</option><option>TRENTAROSSI</option><option>VIVIANI</option> </select>
   </div>
   <div id="avvisoStoricoFiltrato" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:rgba(41,128,185,0.12);border:1px solid rgba(41,128,185,0.35);border-radius:8px;padding:9px 12px;margin-bottom:10px;">
     <span style="font-size:12px;color:#5dade2;font-family:'Barlow Condensed',sans-serif;"></span>
@@ -874,7 +874,7 @@ async function syncAgentiDaSheet() {
   } catch(e) { /* offline: usa la lista locale già caricata */ }
 }
 
-var DEFAULT_AGENTI = ['ARISI','BANDERA','BORRINI','CAMBIATI','CHIODA','COLLA','FUSARI','GUARNERI','PREANI','RIZZI','TRENTAROSSI','VIVIANI'];
+var DEFAULT_AGENTI = ['ARISI','BANDERA','BORRINI','CAMBIATI','CHIODA','COLLA','FUSARI','GUARNERI','PREANI','RIZZI','ROLLO','TRENTAROSSI','VIVIANI'];
 
 var agentiFlotta = (function(){
   var saved = localStorage.getItem('flotta_agenti_v1');
