@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verbali sul cellulare</title>
+<style>
+:root{
+  --accent:#2b5c6b; --accent2:#3f8197; --chiaro:#e3eff2; --ink:#1f2a24; --muted:#56656b; --bg:#f4f7f8; --oro:#f2b632; --verde:#1e8a4c;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#16323b;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+body{display:flex;justify-content:center;align-items:center}
+.app{width:100%;max-width:430px;height:100%;max-height:900px;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media (min-width:460px){.app{border-radius:28px;border:8px solid #0e2128;height:calc(100% - 24px);box-shadow:0 20px 50px rgba(0,0,0,.5)}}
+.testata{background:var(--accent);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.testata small{display:block;font-size:10px;letter-spacing:1px;color:#cfe3e8;font-weight:700}
+.testata b{font-size:16px}
+.suono{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:20px}
+.schede{flex:1;position:relative;overflow:hidden}
+.scheda{position:absolute;inset:0;padding:22px 20px 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  opacity:0;transform:translateX(60px);transition:opacity .5s ease,transform .5s ease;overflow-y:auto;pointer-events:none}
+.scheda.attiva{opacity:1;transform:none;pointer-events:auto}
+.scheda.prima{transform:translateX(-60px)}
+.icona{font-size:64px;line-height:1;margin-bottom:12px;animation:salta 2.4s ease-in-out infinite}
+@keyframes salta{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+h1{font-size:30px;line-height:1.15;color:var(--accent);margin-bottom:10px}
+h2{font-size:26px;color:var(--accent);margin-bottom:14px}
+.sotto{font-size:17px;color:var(--muted);margin-bottom:22px;line-height:1.4}
+.elenco{list-style:none;width:100%;text-align:left}
+.elenco li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #d9e3e6;border-radius:14px;padding:12px 14px;margin-bottom:9px;font-size:17px;line-height:1.35;
+  opacity:0;transform:translateY(12px)}
+.attiva .elenco li{animation:entra .5s ease forwards}
+.attiva .elenco li:nth-child(2){animation-delay:.15s}.attiva .elenco li:nth-child(3){animation-delay:.3s}
+.attiva .elenco li:nth-child(4){animation-delay:.45s}.attiva .elenco li:nth-child(5){animation-delay:.6s}
+@keyframes entra{to{opacity:1;transform:none}}
+.elenco .em{font-size:24px;flex-shrink:0;width:30px;text-align:center}
+.num{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.avvia{width:100%;min-height:62px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:19px;font-weight:700;box-shadow:0 8px 20px rgba(43,92,107,.35);animation:pulsa 2s ease-in-out infinite}
+@keyframes pulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.link{display:flex;align-items:center;gap:12px;width:100%;text-decoration:none;background:#fff;border:2px solid var(--accent);border-radius:14px;padding:11px 14px;margin-bottom:10px;color:var(--ink);text-align:left}
+.link .em{font-size:28px}
+.link b{display:block;font-size:17px;color:var(--accent)}
+.link small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.link.linkapp{background:var(--accent);color:#fff}.link.linkapp b{color:#fff}.link.linkapp small{color:#d6e8ec}
+.nota{font-size:14px;color:var(--muted);line-height:1.45;margin-top:8px}
+/* telefono finto */
+.telefono{width:230px;height:300px;background:#151a1c;border-radius:30px;padding:12px;margin:6px auto 0;box-shadow:0 12px 30px rgba(0,0,0,.25);position:relative}
+.telefono:before{content:"";position:absolute;top:5px;left:50%;width:60px;height:5px;margin-left:-30px;border-radius:3px;background:#333}
+.schermo{background:#fff;border-radius:20px;height:100%;overflow:hidden;display:flex;flex-direction:column}
+.schermo .barra{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:9px 10px;text-align:left}
+.schermo .dentro{padding:10px;flex:1;text-align:left}
+.cerca{border:2px solid var(--accent);border-radius:9px;padding:8px 9px;font-size:14px;min-height:36px}
+.cerca:after{content:"|";animation:lampeggia 1s steps(1) infinite;color:var(--accent)}
+@keyframes lampeggia{50%{opacity:0}}
+.ris{border:1px solid #d9e3e6;border-radius:9px;padding:7px 9px;margin-top:7px;font-size:12px;opacity:0;transform:translateY(6px);transition:all .4s}
+.ris.vedi{opacity:1;transform:none}
+.ris b{display:block;font-size:13px}
+.ris i{display:inline-block;background:var(--accent);color:#fff;font-style:normal;font-weight:700;border-radius:5px;padding:0 5px;margin-right:5px}
+.campo{margin-bottom:7px}
+.campo small{display:block;font-size:9px;color:var(--muted)}
+.campo div{border:1px solid #d9e3e6;border-radius:7px;min-height:26px;padding:4px 7px;font-size:12px;font-weight:700;transition:all .4s;color:transparent}
+.campo div.pieno{background:#e6f5ec;border-color:var(--verde);color:var(--ink)}
+.bottone-finto{display:inline-block;margin:0 0 8px;border:1px solid var(--accent);border-radius:7px;font-size:11px;font-weight:700;color:var(--accent);padding:5px 8px}
+.bottone-finto.preme{animation:preme 1s ease 1}
+@keyframes preme{40%{background:var(--accent);color:#fff;transform:scale(.95)}}
+/* stampante */
+.stampante{position:relative;width:220px;height:230px;margin:6px auto 0}
+.foglio{position:absolute;left:40px;width:140px;height:150px;background:#fff;border:1px solid #ccd;border-radius:3px;padding:10px;font-size:9px;text-align:left;color:#333;top:110px;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.attiva .foglio{animation:esce 3.5s ease-in-out infinite}
+@keyframes esce{0%{top:20px;opacity:0}15%{opacity:1}60%,85%{top:120px;opacity:1}100%{top:130px;opacity:0}}
+.foglio b{display:block;font-size:10px;margin-bottom:5px}
+.foglio span{display:block;height:5px;background:#e2e8ea;border-radius:3px;margin:5px 0}
+.corpo-st{position:absolute;left:10px;top:40px;width:200px;height:80px;background:linear-gradient(#3a7487,var(--accent));border-radius:14px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.corpo-st:after{content:"";position:absolute;left:25px;right:25px;bottom:14px;height:6px;border-radius:3px;background:#0f2228}
+.corpo-st i{position:absolute;right:16px;top:14px;width:10px;height:10px;border-radius:50%;background:#5cf08a;box-shadow:0 0 8px #5cf08a}
+.passi{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0 2px}
+.passi span{background:#fff;border:1px solid #d9e3e6;border-radius:20px;padding:6px 10px;font-size:14px;font-weight:600}
+.passi em{font-style:normal;color:var(--accent);font-weight:700;align-self:center}
+.piede{background:#fff;border-top:1px solid #d9e3e6;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+.nav{min-height:50px;min-width:96px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+.nav:disabled{background:#c9d3d6}
+.punti{flex:1;display:flex;justify-content:center;gap:6px}
+.punti i{width:8px;height:8px;border-radius:4px;background:#c9d3d6;transition:all .3s}
+.punti i.on{width:22px;background:var(--accent)}
+.grande{font-size:22px;font-weight:800;color:var(--accent);margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="testata">
+    <div><small>POLIZIA LOCALE · PROVINCIA DI CREMONA</small><b>App Verbali</b></div>
+    <button class="suono" id="suono" onclick="cambiaSuono()" aria-label="Musica">🔇</button>
+  </div>
+
+  <div class="schede" id="schede">
+    <!-- 1 -->
+    <section class="scheda attiva">
+      <div class="icona">📱</div>
+      <h1>I VERBALI<br>SUL CELLULARE</h1>
+      <p class="sotto">La nuova app della Polizia Locale.<br>Il verbale si fa su strada, si stampa subito.</p>
+      <button class="avvia" onclick="avvia()">▶ Avvia presentazione con musica</button>
+      <p class="nota">Puoi anche scorrere col dito o usare Avanti / Indietro.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scheda">
+      <h2>Cosa fa</h2>
+      <ul class="elenco">
+        <li><span class="em">✍️</span><span>Compili il verbale sul telefono, <b>come sul PC</b></span></li>
+        <li><span class="em">📚</span><span><b>276 moduli</b>: Codice della Strada, monopattini, sequestri, caccia e pesca…</span></li>
+        <li><span class="em">🟰</span><span>Il documento esce <b>identico</b> a quello del PC</span></li>
+        <li><span class="em">📶</span><span>Funziona anche <b>senza linea</b></span></li>
+        <li><span class="em">🖨️</span><span>Lo stampi subito con la <b>stampante portatile</b></span></li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section class="scheda">
+      <h2>Cosa scaricare</h2>
+      <a class="link" href="https://play.google.com/store/apps/details?id=com.collabora.libreoffice" target="_blank" rel="noopener"><span class="em">📝</span><span><b>Collabora Office</b><small>apre e stampa il verbale (gratis)</small></span></a>
+      <a class="link" href="https://play.google.com/store/apps/details?id=com.cisco.anyconnect.vpn.android.avf" target="_blank" rel="noopener"><span class="em">🔐</span><span><b>Cisco Secure Client</b><small>VPN per le visure del Portale dell'Automobilista</small></span></a>
+      <a class="link" href="https://play.google.com/store/apps/details?id=org.mopria.printplugin" target="_blank" rel="noopener"><span class="em">🖨️</span><span><b>Mopria Print Service</b><small>stampa Wi-Fi sulla HP OfficeJet 200</small></span></a>
+      <a class="link linkapp" href="https://ambientalepoliziaprovincialecr-ai.github.io/corvidi-app/verbali/" target="_blank" rel="noopener"><span class="em">🚓</span><span><b>App Verbali</b><small>da aprire con Chrome</small></span></a>
+    </section>
+
+    <!-- 4 -->
+    <section class="scheda">
+      <h2>Installa l'app</h2>
+      <ul class="elenco">
+        <li><span class="num">1</span><span>Apri il link <b>App Verbali</b> con <b>Chrome</b></span></li>
+        <li><span class="num">2</span><span>Aspetta la scritta verde <b>"276 moduli pronti"</b><br><small>la prima volta scarica 22 MB: meglio col Wi-Fi</small></span></li>
+        <li><span class="num">3</span><span>Menu <b>⋮</b> di Chrome → <b>Aggiungi a schermata Home</b></span></li>
+        <li><span class="num">4</span><span>Sul telefono compare l'icona <b>Verbali PL</b> 🎉</span></li>
+      </ul>
+    </section>
+
+    <!-- 5 -->
+    <section class="scheda" data-anim="cerca">
+      <h2>Compila un verbale</h2>
+      <p class="sotto" style="margin-bottom:10px">Scrivi una parola: <b>cintura</b>, <b>casco</b>, <b>186</b>… Data, ora e importi sono già scritti, gli agenti li ricorda.</p>
+      <div class="telefono"><div class="schermo">
+        <div class="barra">VERBALI</div>
+        <div class="dentro">
+          <div class="cerca" id="testoCerca"></div>
+          <div class="ris" id="r1"><b><i>185</i>Articolo 172 (punteggio)</b>circolava alla guida senza cintura…</div>
+          <div class="ris" id="r2"><b><i>186</i>Articolo 172-1 e 10</b>circolava alla guida senza cintura…</div>
+          <div class="ris" id="r3"><b><i>251</i>Articolo 172-10</b>trasportava un minore…</div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="scheda" data-anim="visura">
+      <h2>Visure dal Portale</h2>
+      <p class="sotto" style="margin-bottom:10px">🔎 <b>Visure Portale</b> → accendi la VPN Cisco → scarica il PDF → <b>Carica PDF visura</b>: i dati vanno nel verbale da soli.</p>
+      <div class="telefono"><div class="schermo">
+        <div class="barra">Articolo 172 (punteggio)</div>
+        <div class="dentro">
+          <span class="bottone-finto" id="btnVisura">📄 Carica PDF visura</span>
+          <div class="campo"><small>Cognome e nome</small><div>MARIO ROSSI</div></div>
+          <div class="campo"><small>Residente a</small><div>CREMONA</div></div>
+          <div class="campo"><small>Indirizzo</small><div>VIA ROMA, 1</div></div>
+          <div class="campo"><small>Targa</small><div>AB123CD</div></div>
+          <div class="campo"><small>N. patente</small><div>CR1234567X</div></div>
+        </div>
+      </div></div>
+      <p class="nota">Per le visure serve il tuo accesso al Portale dell'Automobilista.</p>
+    </section>
+
+    <!-- 7 -->
+    <section class="scheda">
+      <h2>PagoPA e copia dati</h2>
+      <ul class="elenco">
+        <li><span class="em">💶</span><span><b>PagoPA</b>: nome, codice fiscale, causale e importi pronti. Un tocco su <b>Copia</b> e incolli in MyPay.</span></li>
+        <li><span class="em">📋</span><span><b>Copia da verbale fatto</b>: riprende persona, veicolo e luogo di un verbale di oggi per farne un altro.</span></li>
+        <li><span class="em">🧠</span><span>L'app ricorda <b>agenti</b>, <b>giudice di pace</b> e la <b>strada di oggi</b>.</span></li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section class="scheda">
+      <h2>Stampa</h2>
+      <div class="passi"><span>📄 Crea verbale</span><em>→</em><span>📤 Apri / Stampa</span><em>→</em><span>Collabora</span><em>→</em><span>⋮ Stampa</span></div>
+      <div class="stampante">
+        <div class="foglio"><b>PROVINCIA DI CREMONA<br>VERBALE DI CONTESTAZIONE</b><span></span><span style="width:80%"></span><span></span><span style="width:60%"></span><span></span><span style="width:70%"></span></div>
+        <div class="corpo-st"><i></i></div>
+      </div>
+      <p class="nota">Stampante: <b>HP OfficeJet 200</b> (Wi-Fi). Puoi anche esportare il PDF.</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="scheda">
+      <h2>Da sapere</h2>
+      <ul class="elenco">
+        <li><span class="em">🔒</span><span>I dati dei verbali restano <b>solo sul tuo telefono</b>: non vanno su internet.</span></li>
+        <li><span class="em">🗂</span><span>I verbali fatti sono nella scheda <b>Verbali fatti</b>: puoi riaprirli e correggerli.</span></li>
+        <li><span class="em">🙋</span><span>Per problemi chiedi a <b>Riccardo Borrini</b>.</span></li>
+      </ul>
+      <div class="grande">Buon lavoro! 👮‍♂️👮‍♀️</div>
+    </section>
+  </div>
+
+  <div class="piede">
+    <button class="nav" id="indietro" onclick="vai(-1, true)" disabled>‹ Indietro</button>
+    <div class="punti" id="punti"></div>
+    <button class="nav" id="avanti" onclick="vai(1, true)">Avanti ›</button>
+  </div>
+</div>
+
+<script>
+var schede = document.querySelectorAll('.scheda'), N = schede.length, ora = 0, giro = null, timers = [];
+var punti = document.getElementById('punti');
+for (var i = 0; i < N; i++) punti.appendChild(document.createElement('i'));
+
+function mostra(){
+  schede.forEach(function(s, i){ s.classList.toggle('attiva', i === ora); s.classList.toggle('prima', i < ora); });
+  punti.querySelectorAll('i').forEach(function(p, i){ p.classList.toggle('on', i === ora); });
+  document.getElementById('indietro').disabled = ora === 0;
+  document.getElementById('avanti').disabled = ora === N - 1;
+  timers.forEach(clearTimeout); timers = [];
+  var a = schede[ora].getAttribute('data-anim');
+  if (a === 'cerca') animaCerca();
+  if (a === 'visura') animaVisura();
+}
+function vai(d, aMano){
+  if (aMano && giro) { clearInterval(giro); giro = null; }
+  var n = ora + d; if (n < 0 || n >= N) return;
+  ora = n; mostra();
+}
+function avvia(){
+  avviaMusica();
+  if (giro) clearInterval(giro);
+  giro = setInterval(function(){ if (ora < N - 1) vai(1); else { clearInterval(giro); giro = null; } }, 8000);
+  vai(1);
+}
+function dopo(ms, f){ timers.push(setTimeout(f, ms)); }
+function animaCerca(){
+  var t = document.getElementById('testoCerca'), parola = 'cintura';
+  t.textContent = ''; ['r1', 'r2', 'r3'].forEach(function(id){ document.getElementById(id).classList.remove('vedi'); });
+  for (var i = 0; i < parola.length; i++) (function(k){ dopo(600 + k * 220, function(){ t.textContent = parola.slice(0, k + 1); }); })(i);
+  ['r1', 'r2', 'r3'].forEach(function(id, k){ dopo(600 + parola.length * 220 + 300 + k * 350, function(){ document.getElementById(id).classList.add('vedi'); }); });
+}
+function animaVisura(){
+  var c = schede[ora].querySelectorAll('.campo div'), b = document.getElementById('btnVisura');
+  c.forEach(function(x){ x.classList.remove('pieno'); }); b.classList.remove('preme');
+  dopo(800, function(){ b.classList.add('preme'); });
+  c.forEach(function(x, k){ dopo(1700 + k * 450, function(){ x.classList.add('pieno'); }); });
+}
+
+// scorrimento col dito
+var x0 = null;
+document.getElementById('schede').addEventListener('touchstart', function(e){ x0 = e.changedTouches[0].clientX; }, {passive: true});
+document.getElementById('schede').addEventListener('touchend', function(e){
+  if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+  if (dx < -50) vai(1, true); else if (dx > 50) vai(-1, true);
+}, {passive: true});
+
+// ── MUSICHETTA ORIGINALE (Web Audio: niente file, niente musiche esistenti) ──
+var ac = null, musicaOn = false, prossima = 0, passo = 0, motore = null;
+var BPM = 116, SEDICESIMO = 60 / BPM / 4;
+// melodia: 8 battute (16 sedicesimi l'una), numeri = semitoni da Do4, null = pausa
+var MEL = [
+  12,null,16,null, 19,null,16,null, 17,null,16,null, 14,null,null,null,
+  12,null,14,null, 16,null,12,null,  9,null,11,null, 12,null,null,null,
+  17,null,21,null, 19,null,17,null, 16,null,14,null, 12,null,14,null,
+  16,null,19,null, 17,null,16,null, 14,null,null,null, 7,null,null,null,
+  12,null,16,null, 19,null,24,null, 21,null,19,null, 17,null,null,null,
+  16,null,17,null, 19,null,16,null, 14,null,12,null, 14,null,null,null,
+  17,null,16,null, 14,null,12,null,  9,null,12,null, 14,null,16,null,
+  12,null,null,null, 7,null,11,null, 12,null,null,null, null,null,null,null];
+// accordi (uno per battuta): Do, Lam, Fa, Sol, Do, Mim, Fa, Sol-Do
+var ACC = [[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2],[0,4,7],[-8,-5,-1],[-7,-3,0],[-5,-1,2]];
+function freq(s){ return 261.63 * Math.pow(2, s / 12); }
+function nota(f, t, durata, tipo, vol){
+  var o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
+  o.type = tipo; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = 2600;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
+  o.connect(fl); fl.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + durata + 0.05);
+}
+function programma(){
+  while (prossima < ac.currentTime + 0.25) {
+    var p = passo % MEL.length, battuta = Math.floor(p / 16), dentro = p % 16, a = ACC[battuta];
+    if (MEL[p] !== null) nota(freq(MEL[p]), prossima, SEDICESIMO * 3.2, 'triangle', 0.09);
+    if (dentro === 0 || dentro === 8) nota(freq(a[0] - 12), prossima, SEDICESIMO * 7, 'sine', 0.14);              // basso
+    if (dentro === 4 || dentro === 12) a.forEach(function(s){ nota(freq(s), prossima, SEDICESIMO * 3, 'sine', 0.025); }); // accordo
+    if (dentro % 4 === 2) nota(freq(a[2] + 12), prossima, 0.05, 'square', 0.008);                                   // ticchettio
+    prossima += SEDICESIMO; passo++;
+  }
+}
+function avviaMusica(){
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  if (musicaOn) return;
+  musicaOn = true; prossima = ac.currentTime + 0.1; passo = 0;
+  motore = setInterval(programma, 60);
+  document.getElementById('suono').textContent = '🔊';
+}
+function fermaMusica(){ musicaOn = false; clearInterval(motore); document.getElementById('suono').textContent = '🔇'; }
+function cambiaSuono(){ if (musicaOn) fermaMusica(); else avviaMusica(); }
+mostra();
+</script>
+</body>
+</html>

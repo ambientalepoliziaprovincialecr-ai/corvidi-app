@@ -59,6 +59,18 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .fatto b{font-size:15px}
 .fatto small{display:block;color:var(--muted);font-size:12px;margin:3px 0 8px}
 .fatto .az{display:flex;gap:8px;flex-wrap:wrap}
+.strumenti{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.strumenti .btn{min-height:46px;font-size:14px;padding:0 8px}
+.campo input.riempito,.campo textarea.riempito{background:#eaf6ee;border-color:#1e6e3c}
+#foglio{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+#foglio .box{background:#fff;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:720px;max-height:85vh;overflow:auto}
+#foglio h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.btn.largo{width:100%;margin-bottom:8px}
+.riga-copia{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.riga-copia div{flex:1;min-width:0}
+.riga-copia small{display:block;font-size:11px;color:var(--muted)}
+.riga-copia b{display:block;font-size:15px;word-break:break-word}
+h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 .nota{font-size:12px;color:var(--muted);line-height:1.45;margin:14px 2px}
 </style>
 </head>
@@ -87,6 +99,9 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 <div class="wrap" id="vistaModulo" style="display:none">
   <button class="btn piccolo indietro" onclick="tornaHome()">← Elenco moduli</button>
   <div class="titolo-mod" id="titoloModulo"></div>
+  <div class="strumenti" id="strumenti"></div>
+  <div class="stato" id="statoModulo"></div>
+  <input type="file" id="filePdf" accept="application/pdf,.pdf" multiple style="display:none" onchange="caricaVisure(this.files)">
   <div id="modulo"></div>
   <p class="nota">Dopo "Crea verbale" il documento si apre con Collabora Office: da lì Stampa (HP OfficeJet 200) o Esporta PDF. Se il testo è lungo, controlla in anteprima che stia nella pagina.</p>
 </div>
@@ -103,11 +118,19 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
   <button class="btn" onclick="chiudiEsito()">Chiudi</button>
 </div></div>
 
+<div id="foglio" onclick="if(event.target===this)chiudiFoglio()"><div class="box">
+  <h3><span id="foglioTitolo"></span><button class="btn piccolo" onclick="chiudiFoglio()">✕</button></h3>
+  <div id="foglioCorpo"></div>
+</div></div>
+<div id="datalists"></div>
+
 <script src="jszip.min.js"></script>
+<script src="pdf.min.js"></script>
+<script src="visure.js"></script>
+<script src="strumenti.js"></script>
 <script>
 var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null;
 var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-var MEMORIA_RE = /sottoscritt|accertator|verbalizzant|agenti accertatori|giudice di pace/i;
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -161,8 +184,10 @@ function valorePredefinito(v){
 }
 function apriModulo(id, datiSalvati){
   var m = MODULI[id]; modCorrente = m;
+  m.cartellaKey = m.num + ' - ' + m.nome;
   var bozza = datiSalvati || leggiLS('bozza_' + id, null);
-  var memoria = leggiLS('memoria_campi', {});
+  var memoria = leggiMemoria();
+  traccePortale = {};
   $('testata').textContent = m.num + ' · ' + m.nome;
   $('titoloModulo').textContent = m.titolo;
   var h = '', sezione = null, destCopia = {};
@@ -183,7 +208,11 @@ function apriModulo(id, datiSalvati){
     else if (c.auto) val = valorePredefinito(c.auto);
     else if (c.DefaultNow === 'Date') val = valorePredefinito('{DATA}');
     else if (c.DefaultNow === 'Time') val = valorePredefinito('{ORA}');
-    else if (MEMORIA_RE.test(c.Label) && memoria[c.Label]) val = memoria[c.Label];
+    // come sul PC: nei campi ancora vuoti la memoria (agenti, giudice di pace, importi, strada/comune di oggi), poi "nulla" nelle dichiarazioni
+    if (!(bozza && bozza[c.Name] != null) && c.Type !== 'Checkbox' && String(val).trim() === '') {
+      val = valoreMemoria(memoria, m, c);
+      if (!val && (c.Label === 'Il trasgressore dichiara' || c.Label === 'Ha dichiarato')) val = 'nulla';
+    }
     var idc = 'c_' + c.Name;
     if (c.Type === 'Checkbox') {
       h += '<label class="campo spunta"><input type="checkbox" id="' + esc(idc) + '"' + (val ? ' checked' : '') + ' onchange="salvaBozza()"> ' + esc(c.Label) + '</label>';
@@ -191,12 +220,18 @@ function apriModulo(id, datiSalvati){
       var stretto = (c.Narrow || c.Len) && !c.Wide;
       h += '<div class="campo' + (stretto ? ' stretto' : '') + '"><label for="' + esc(idc) + '">' + esc(c.Label) + '</label>';
       if (c.Multiline) h += '<textarea id="' + esc(idc) + '" oninput="salvaBozza()">' + esc(val) + '</textarea>';
-      else h += '<input type="text" id="' + esc(idc) + '" value="' + esc(val) + '"' + (c.Len === 16 ? ' autocapitalize="characters"' : '') + ' oninput="salvaBozza()">';
+      else h += '<input type="text" id="' + esc(idc) + '" value="' + esc(val) + '"' + (c.Len ? ' maxlength="' + c.Len + '"' : '') + (c.Len === 16 ? ' autocapitalize="characters"' : '') + (memTipo(c) === 'Elenco' ? ' list="dl_' + esc(memChiave(c).replace(/\W/g, '_')) + '"' : '') + ' oninput="salvaBozza()">';
       h += '</div>';
     }
   }
   if (sezione !== null) h += '</div></div>';
   $('modulo').innerHTML = h;
+  $('datalists').innerHTML = datalistMemoria();
+  var st = '<button class="btn" onclick="apriVisure()">🔎 Visure Portale</button><button class="btn" onclick="apriCopiaVerbale()">📋 Copia da verbale fatto</button>';
+  if (haImporti(m)) st += '<button class="btn" onclick="apriPagoPA()">💶 PagoPA</button>';
+  $('strumenti').innerHTML = st;
+  var nOggi = leggiControlliOggi().length;
+  stato(nOggi ? 'Oggi hai ' + nOggi + ' verbale/i: premi "Copia da verbale fatto" per riprendere i dati' : '');
   $('vistaHome').style.display = 'none';
   $('vistaModulo').style.display = 'block';
   $('barraModulo').style.display = 'flex';
@@ -224,8 +259,10 @@ function svuota(){
   try { localStorage.removeItem('bozza_' + modCorrente.id); } catch(e){}
   apriModulo(modCorrente.id);
 }
+var appenaCreato = null;   // dati dell'ultimo verbale creato: se non si cambia niente non si tiene come bozza
 function tornaHome(daHistory){
-  salvaBozza();
+  if (modCorrente && JSON.stringify(leggiDati()) !== appenaCreato) salvaBozza();
+  appenaCreato = null;
   modCorrente = null;
   $('testata').textContent = 'Verbali';
   $('vistaModulo').style.display = 'none';
@@ -288,15 +325,14 @@ function creaVerbale(){
   if (!ZIP_MODELLI) { alert('I modelli non sono ancora caricati: serve la linea la prima volta.'); return; }
   var m = modCorrente, dati = leggiDati();
   salvaBozza();
-  // memoria per i prossimi verbali (accertatori, giudice di pace)
-  var mem = leggiLS('memoria_campi', {});
-  for (var i = 0; i < m.campi.length; i++) { var c = m.campi[i]; if (MEMORIA_RE.test(c.Label) && dati[c.Name]) mem[c.Label] = dati[c.Name]; }
-  scriviLS('memoria_campi', mem);
   $('btnCrea').disabled = true; $('btnCrea').textContent = 'Creazione...';
   creaOdt(m, dati).then(function(blob){
     var nome = nomeFile(m, dati);
     ultimoFile = new File([blob], nome, {type: 'application/vnd.oasis.opendocument.text'});
     registraFatto(m, dati, nome);
+    try { salvaMemoria(m, dati); salvaControllo(m, dati); } catch(e){}
+    try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
+    appenaCreato = JSON.stringify(dati);   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
     $('esitoTesto').textContent = nome + ' — tocca "Apri / Stampa" e scegli Collabora Office.';
     $('esito').style.display = 'flex';
   }).catch(function(e){ alert('Errore nella creazione: ' + e.message); })
