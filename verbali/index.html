@@ -97,7 +97,7 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
   <div id="pannelloModuli">
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 4 · 02/12 sera</div>
+    <div class="stato" style="margin-top:-4px">Versione 5 · 02/12 sera</div>
     <div id="elenco"></div>
   </div>
   <div id="pannelloFatti" style="display:none">
@@ -242,7 +242,10 @@ function apriModulo(id, datiSalvati){
   $('modulo').innerHTML = h;
   $('datalists').innerHTML = datalistMemoria();
   mettiTargaRapida(m);
-  $('boxTarga').style.display = 'none';
+  // casella Targa in alto anche nel verbale (se il modulo ha il campo Targa)
+  var ct = campiTarga(m);
+  $('boxTarga').style.display = ct.length ? '' : 'none';
+  if (ct.length) { var ft = document.getElementById('c_' + ct[0].Name); $('targaRapida').value = ft ? ft.value : ''; }
   var st = '<button class="btn" onclick="apriVisure()">🔎 Visure Portale</button><button class="btn" onclick="apriCopiaVerbale()">📋 Copia da verbale fatto</button>';
   if (haImporti(m)) st += '<button class="btn" onclick="apriPagoPA()">💶 PagoPA</button>';
   $('strumenti').innerHTML = st;
@@ -294,10 +297,21 @@ function leggiDati(){
   return d;
 }
 // ── TARGA RAPIDA (in alto a destra nella prima schermata) ──
+var ETICHETTE_TARGA = ['Targa', 'Veicolo targato', 'Targa/Telaio'];
+function campiTarga(m){ return m.campi.filter(function(c){ return c.Type !== 'Checkbox' && ETICHETTE_TARGA.indexOf(c.Label) >= 0; }); }
 function salvaTargaRapida(){
   var el = $('targaRapida'), v = el.value.toUpperCase().replace(/\s+/g, '');
   if (el.value !== v) el.value = v;
-  scriviLS('targa_rapida', v);
+  if (modCorrente) {   // dentro il verbale: la casella in alto e' il campo Targa del modulo
+    campiTarga(modCorrente).forEach(function(c){ var f = document.getElementById('c_' + c.Name); if (f) f.value = v; });
+    salvaBozza();
+  } else scriviLS('targa_rapida', v);
+}
+// se la targa cambia nel modulo (a mano o dalla visura) si aggiorna la casella in alto
+function aggiornaTargaInAlto(){
+  if (!modCorrente) return;
+  var c = campiTarga(modCorrente)[0], f = c && document.getElementById('c_' + c.Name);
+  if (f && document.activeElement !== $('targaRapida')) $('targaRapida').value = f.value;
 }
 function mettiTargaRapida(m){
   var v = leggiLS('targa_rapida', '');
@@ -309,7 +323,7 @@ function mettiTargaRapida(m){
   });
 }
 try { $('targaRapida').value = leggiLS('targa_rapida', ''); } catch(e){}
-function salvaBozza(){ if (modCorrente) scriviLS('bozza_' + modCorrente.id, leggiDati()); }
+function salvaBozza(){ if (modCorrente) { scriviLS('bozza_' + modCorrente.id, leggiDati()); aggiornaTargaInAlto(); } }
 function copiaTrasgressore(){
   var mp = modCorrente.copiaProprietario;
   for (var s in mp) { var a = document.getElementById('c_' + s), b = document.getElementById('c_' + mp[s]); if (a && b) b.value = a.value; }
