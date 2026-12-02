@@ -5,6 +5,14 @@
 var PORTALE_URL = 'https://www.ilportaledellautomobilista.it/web/portale-automobilista/homepage-professionista';
 var PAGOPA_URL = 'https://pagamentinlombardia.servizirl.it/mypay4/cittadino/spontaneo?enteToChange=P_CR&codTipo=violazioni_cds_ic';
 var PAGOPA_EMAIL = 'pagopacrpolprov@gmail.com';
+// 02/12: segnalibro di Chrome che sul telefono fa quello che sul PC fa l'estensione (carica compila_mypay.js su MyPay)
+var SEGNALIBRO_PAGOPA = "javascript:(function(){var s=document.createElement('script');s.src='https://ambientalepoliziaprovincialecr-ai.github.io/corvidi-app/verbali/compila_mypay.js?'+Date.now();document.body.appendChild(s)})()";
+function apriMyPay(json){
+  var b = new TextEncoder().encode(json), s = '';
+  for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  var b64 = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  window.open(PAGOPA_URL + '#vpagopa=' + b64, '_blank');
+}
 var traccePortale = {};
 
 function oggiISO(){ var d = new Date(); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
@@ -103,10 +111,22 @@ function apriVisure(){
 }
 function apriPortale(valore){
   if (valore) copiaTesto(valore);
+  scriviLS('attesa_visura', Date.now());   // al ritorno nell'app si propone subito di caricare il PDF
+  chiudiFoglio();
   window.open(PORTALE_URL, '_blank');
+}
+// Ritorno dal Portale: bottone grande per caricare il PDF appena scaricato (Android lo mostra tra i "Recenti")
+function proponiCaricaVisura(){
+  var t = leggiLS('attesa_visura', 0);
+  if (!modCorrente || !t || Date.now() - t > 60 * 60 * 1000) return;
+  if ($('foglio').style.display === 'flex') return;
+  apriFoglio('Bentornato nel verbale', '<p class="nota" style="margin-top:0;font-size:15px">Hai scaricato la visura dal Portale? Toccala qui sotto: nella lista è in cima, tra i file <b>Recenti</b> o in <b>Download</b>.</p>' +
+    '<button class="btn pieno largo" style="min-height:64px;font-size:18px" onclick="scegliVisuraDopoPortale()">📄 Carica la visura appena scaricata</button>' +
+    '<button class="btn largo" onclick="nonOraVisura()">Non ora</button>');
 }
 function caricaVisure(files){
   if (!files || !files.length || !modCorrente) return;
+  try { localStorage.removeItem('attesa_visura'); } catch(e){}
   chiudiFoglio();
   if (!window.pdfjsLib) { stato('Lettore PDF non caricato: riprova con la linea', 'err'); return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
@@ -265,13 +285,26 @@ function apriPagoPA(){
   function riga(etichetta, valore){
     return '<div class="riga-copia"><div><small>' + esc(etichetta) + '</small><b>' + esc(valore) + '</b></div><button class="btn piccolo" onclick="copiaTesto(this.dataset.v, this)" data-v="' + esc(valore) + '">Copia</button></div>';
   }
-  var h = '<p class="nota" style="margin-top:0">Apri MyPay, scegli Persona <b>' + (/^\d{11}$/.test(cf) ? 'Giuridica' : 'Fisica') + '</b> e incolla i dati. Un PagoPA alla volta: ogni carrello è un pagamento.</p>';
-  h += '<button class="btn pieno largo" onclick="window.open(PAGOPA_URL, \'_blank\')">💶 Apri MyPay (violazioni CdS)</button>';
+  // 02/12: MyPay si apre con i dati dopo il # (come il tasto del PC) e il segnalibro "PagoPA compila" li scrive nel sito (compila_mypay.js)
+  var h = '<p class="nota" style="margin-top:0"><b>1.</b> Tocca il PagoPA da fare (uno alla volta: ogni carrello è un pagamento).<br><b>2.</b> Se MyPay si apre dentro l\'app: menu <b>⋮</b> → <b>Apri in Chrome</b>.<br><b>3.</b> In Chrome tocca la barra dell\'indirizzo, scrivi <b>PagoPA compila</b> e tocca il preferito ⭐: compila tutto (anche la mail) e mette nel carrello.</p>';
+  [[i5, 'entro 5 giorni'], [i60, 'entro 60 giorni']].forEach(function(v){
+    if (!v[0]) return;
+    var tot = v[0] + (spese ? spese : 0);
+    var dati = { nome: nome.toUpperCase(), cf: cf, email: PAGOPA_EMAIL, voci: [{ causale: 'Verbale n. ' + numero + ' del ' + data + ' - ' + v[1], importo: fmt(tot) }] };
+    h += '<button class="btn pieno largo" style="margin-top:8px" onclick="apriMyPay(this.dataset.d)" data-d="' + esc(JSON.stringify(dati)) + '">💶 MyPay ' + v[1] + ' - € ' + fmt(tot) + '</button>';
+  });
+  h += '<details style="margin-top:12px"><summary><b>Dati da copiare a mano</b> (se il segnalibro non c\'è)</summary>';
   h += riga('Nome e Cognome / Ragione sociale', nome.toUpperCase()) + riga('Codice Fiscale / Partita IVA', cf) + riga('Email', PAGOPA_EMAIL);
   [[i5, 'entro 5 giorni'], [i60, 'entro 60 giorni']].forEach(function(v){
     if (!v[0]) return;
     var tot = v[0] + (spese ? spese : 0);
     h += '<h4 class="sotto">PagoPA ' + v[1] + '</h4>' + riga('Verbale per infrazione (causale)', 'Verbale n. ' + numero + ' del ' + data + ' - ' + v[1]) + riga('Importo', fmt(tot));
   });
+  h += '</details>';
+  h += '<details style="margin-top:8px"><summary><b>Installare il segnalibro "PagoPA compila"</b> (una volta sola)</summary>' +
+       '<p class="nota">In Chrome: menu ⋮ → ☆ (aggiungi ai preferiti) su una pagina qualsiasi → Modifica. Nome: <b>PagoPA compila</b>. Al posto dell\'indirizzo incolla questo codice e salva.</p>' +
+       '<button class="btn pieno largo" onclick="copiaTesto(SEGNALIBRO_PAGOPA, this)">📋 Copia il codice del segnalibro</button></details>';
   apriFoglio('PagoPA', h);
 }
+function scegliVisuraDopoPortale(){ try { localStorage.removeItem('attesa_visura'); } catch(e){} $('filePdf').click(); }
+function nonOraVisura(){ try { localStorage.removeItem('attesa_visura'); } catch(e){} chiudiFoglio(); }

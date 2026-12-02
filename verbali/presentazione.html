@@ -84,13 +84,21 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
 .punti i{width:8px;height:8px;border-radius:4px;background:#c9d3d6;transition:all .3s}
 .punti i.on{width:22px;background:var(--accent)}
 .grande{font-size:22px;font-weight:800;color:var(--accent);margin-top:14px}
+
+.barra-targa{display:flex;justify-content:space-between;align-items:center}
+.casella-targa{background:#fff;color:#123;border-radius:6px;padding:2px 6px;min-width:84px;text-align:center}
+.casella-targa small{display:block;font-size:7px;color:#789;letter-spacing:1px}
+.casella-targa b{display:block;font-size:13px;min-height:16px;letter-spacing:1px}
+.bottone-finto.grosso{display:block;text-align:center;padding:8px;background:var(--accent);color:#fff;font-size:11px}
+.mini-sez{font-size:10px;font-weight:700;color:var(--accent);margin:4px 0}
+.telefono{height:320px}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="testata">
     <div><small>POLIZIA LOCALE · PROVINCIA DI CREMONA</small><b>App Verbali</b></div>
-    <button class="suono" id="suono" onclick="cambiaSuono()" aria-label="Musica">🔇</button>
+    <button class="suono" id="suono" onclick="cambiaVoce()" aria-label="Voce">🔇</button>
   </div>
 
   <div class="schede" id="schede">
@@ -99,8 +107,8 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
       <div class="icona">📱</div>
       <h1>I VERBALI<br>SUL CELLULARE</h1>
       <p class="sotto">La nuova app della Polizia Locale.<br>Il verbale si fa su strada, si stampa subito.</p>
-      <button class="avvia" onclick="avvia()">▶ Avvia presentazione con musica</button>
-      <p class="nota">Puoi anche scorrere col dito o usare Avanti / Indietro.</p>
+      <button class="avvia" onclick="avvia()">▶ Avvia presentazione con voce</button>
+      <p class="nota">Alza il volume 🔊. Puoi anche scorrere col dito o usare Avanti / Indietro.</p>
     </section>
 
     <!-- 2 -->
@@ -111,7 +119,6 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
         <li><span class="em">📚</span><span><b>276 moduli</b>: Codice della Strada, monopattini, sequestri, caccia e pesca…</span></li>
         <li><span class="em">🟰</span><span>Il documento esce <b>identico</b> a quello del PC</span></li>
         <li><span class="em">📶</span><span>Funziona anche <b>senza linea</b></span></li>
-        <li><span class="em">🖨️</span><span>Lo stampi subito con la <b>stampante portatile</b></span></li>
       </ul>
     </section>
 
@@ -120,22 +127,34 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
       <h2>Cosa scaricare</h2>
       <a class="link" href="https://play.google.com/store/apps/details?id=com.collabora.libreoffice" target="_blank" rel="noopener"><span class="em">📝</span><span><b>Collabora Office</b><small>apre e stampa il verbale (gratis)</small></span></a>
       <a class="link" href="https://play.google.com/store/apps/details?id=com.cisco.anyconnect.vpn.android.avf" target="_blank" rel="noopener"><span class="em">🔐</span><span><b>Cisco Secure Client</b><small>VPN per le visure del Portale dell'Automobilista</small></span></a>
-      <a class="link" href="https://play.google.com/store/apps/details?id=org.mopria.printplugin" target="_blank" rel="noopener"><span class="em">🖨️</span><span><b>Mopria Print Service</b><small>stampa Wi-Fi sulla HP OfficeJet 200</small></span></a>
-      <a class="link linkapp" href="https://ambientalepoliziaprovincialecr-ai.github.io/corvidi-app/verbali/" target="_blank" rel="noopener"><span class="em">🚓</span><span><b>App Verbali</b><small>da aprire con Chrome</small></span></a>
+      <a class="link" href="https://play.google.com/store/apps/details?id=org.mopria.printplugin" target="_blank" rel="noopener"><span class="em">🖨️</span><span><b>Mopria Print Service</b><small>stampa Wi-Fi sulla stampante portatile HP</small></span></a>
     </section>
 
     <!-- 4 -->
     <section class="scheda">
       <h2>Installa l'app</h2>
+      <a class="link linkapp" href="https://ambientalepoliziaprovincialecr-ai.github.io/corvidi-app/verbali/" target="_blank" rel="noopener"><span class="em">🚓</span><span><b>App Verbali</b><small>tocca qui e apri con Chrome</small></span></a>
       <ul class="elenco">
-        <li><span class="num">1</span><span>Apri il link <b>App Verbali</b> con <b>Chrome</b></span></li>
-        <li><span class="num">2</span><span>Aspetta la scritta verde <b>"276 moduli pronti"</b><br><small>la prima volta scarica 22 MB: meglio col Wi-Fi</small></span></li>
-        <li><span class="num">3</span><span>Menu <b>⋮</b> di Chrome → <b>Aggiungi a schermata Home</b></span></li>
-        <li><span class="num">4</span><span>Sul telefono compare l'icona <b>Verbali PL</b> 🎉</span></li>
+        <li><span class="num">1</span><span>Aspetta la scritta verde <b>"276 moduli pronti"</b> <small>(la prima volta meglio col Wi-Fi)</small></span></li>
+        <li><span class="num">2</span><span>Menu <b>⋮</b> di Chrome → <b>Installa app</b></span></li>
+        <li><span class="num">3</span><span>Sul telefono compare l'icona <b>Verbali PL</b> 🎉</span></li>
       </ul>
     </section>
 
     <!-- 5 -->
+    <section class="scheda" data-anim="targa">
+      <h2>🆕 La targa in alto</h2>
+      <p class="sotto" style="margin-bottom:10px">Scrivi la targa in alto a destra: entra da sola nel verbale. La casella resta in alto anche mentre compili.</p>
+      <div class="telefono"><div class="schermo">
+        <div class="barra barra-targa"><span>Verbali</span><span class="casella-targa"><small>TARGA</small><b id="tTarga"></b></span></div>
+        <div class="dentro">
+          <div class="ris vedi"><b><i>185</i>Articolo 172 (punteggio)</b>senza cintura…</div>
+          <div class="campo" style="margin-top:12px"><small>Targa (nel verbale)</small><div id="tCampo"></div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 6 -->
     <section class="scheda" data-anim="cerca">
       <h2>Compila un verbale</h2>
       <p class="sotto" style="margin-bottom:10px">Scrivi una parola: <b>cintura</b>, <b>casco</b>, <b>186</b>… Data, ora e importi sono già scritti, gli agenti li ricorda.</p>
@@ -150,35 +169,50 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
       </div></div>
     </section>
 
-    <!-- 6 -->
+    <!-- 7 -->
     <section class="scheda" data-anim="visura">
-      <h2>Visure dal Portale</h2>
-      <p class="sotto" style="margin-bottom:10px">🔎 <b>Visure Portale</b> → accendi la VPN Cisco → scarica il PDF → aprilo e tocca <b>Condividi → Verbali PL</b>: torni nel verbale con i dati già dentro.</p>
+      <h2>🆕 Visure dal Portale</h2>
+      <div class="passi"><span>🔐 VPN</span><em>→</em><span>🔎 Visura veicolo / patente</span><em>→</em><span>⬇️ PDF</span><em>→</em><span>📄 Carica</span></div>
+      <div class="telefono"><div class="schermo">
+        <div class="barra">Bentornato nel verbale</div>
+        <div class="dentro">
+          <span class="bottone-finto grosso" id="btnVisura">📄 Carica la visura appena scaricata</span>
+          <div class="campo"><small>Cognome e nome</small><div>MARIO ROSSI</div></div>
+          <div class="campo"><small>Indirizzo</small><div>VIA ROMA, 1</div></div>
+          <div class="campo"><small>N. patente</small><div>CR1234567X</div></div>
+          <div class="campo"><small>Targa</small><div>AB123CD</div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="scheda" data-anim="copia">
+      <h2>🆕 Proprietario → trasgressore</h2>
+      <p class="sotto" style="margin-bottom:10px">Dopo la visura del veicolo, se guidava il proprietario: <b>⇅ Copia dati trasgressore</b>. Funziona anche al contrario.</p>
       <div class="telefono"><div class="schermo">
         <div class="barra">Articolo 172 (punteggio)</div>
         <div class="dentro">
-          <span class="bottone-finto" id="btnVisura">📤 Condividi → Verbali PL</span>
-          <div class="campo"><small>Cognome e nome</small><div>MARIO ROSSI</div></div>
-          <div class="campo"><small>Residente a</small><div>CREMONA</div></div>
-          <div class="campo"><small>Indirizzo</small><div>VIA ROMA, 1</div></div>
-          <div class="campo"><small>Targa</small><div>AB123CD</div></div>
-          <div class="campo"><small>N. patente</small><div>CR1234567X</div></div>
+          <div class="mini-sez">2 · Trasgressore</div>
+          <div class="campo"><small>Cognome e nome</small><div class="dst">MARIO ROSSI</div></div>
+          <div class="campo"><small>C.F.</small><div class="dst">RSSMRA80A01D150X</div></div>
+          <span class="bottone-finto" id="btnCopia">⇅ Copia dati trasgressore ↔ obbligato</span>
+          <div class="mini-sez">4 · Proprietario</div>
+          <div class="campo"><small>Cognome e nome</small><div class="pieno">MARIO ROSSI</div></div>
         </div>
       </div></div>
-      <p class="nota">Per le visure serve il tuo accesso al Portale dell'Automobilista.</p>
     </section>
 
-    <!-- 7 -->
+    <!-- 9 -->
     <section class="scheda">
       <h2>PagoPA e copia dati</h2>
       <ul class="elenco">
         <li><span class="em">💶</span><span><b>PagoPA</b>: nome, codice fiscale, causale e importi pronti. Un tocco su <b>Copia</b> e incolli in MyPay.</span></li>
-        <li><span class="em">📋</span><span><b>Copia da verbale fatto</b>: riprende persona, veicolo e luogo di un verbale di oggi per farne un altro.</span></li>
+        <li><span class="em">📋</span><span><b>Copia da verbale fatto</b>: riprende persona, veicolo e luogo di un verbale di oggi.</span></li>
         <li><span class="em">🧠</span><span>L'app ricorda <b>agenti</b>, <b>giudice di pace</b> e la <b>strada di oggi</b>.</span></li>
       </ul>
     </section>
 
-    <!-- 8 -->
+    <!-- 10 -->
     <section class="scheda">
       <h2>Stampa</h2>
       <div class="passi"><span>📄 Crea verbale</span><em>→</em><span>📤 Apri / Stampa</span><em>→</em><span>Collabora</span><em>→</em><span>⋮ Stampa</span></div>
@@ -186,10 +220,10 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
         <div class="foglio"><b>PROVINCIA DI CREMONA<br>VERBALE DI CONTESTAZIONE</b><span></span><span style="width:80%"></span><span></span><span style="width:60%"></span><span></span><span style="width:70%"></span></div>
         <div class="corpo-st"><i></i></div>
       </div>
-      <p class="nota">Stampante: <b>HP OfficeJet 200</b> (Wi-Fi). Puoi anche esportare il PDF.</p>
+      <p class="nota">Stampante portatile <b>HP</b> (Wi-Fi). Puoi anche salvare il PDF.</p>
     </section>
 
-    <!-- 9 -->
+    <!-- 11 -->
     <section class="scheda">
       <h2>Da sapere</h2>
       <ul class="elenco">
@@ -207,9 +241,11 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
     <button class="nav" id="avanti" onclick="vai(1, true)">Avanti ›</button>
   </div>
 </div>
+<audio id="voce" preload="auto"></audio>
 
 <script>
-var schede = document.querySelectorAll('.scheda'), N = schede.length, ora = 0, giro = null, timers = [];
+var schede = document.querySelectorAll('.scheda'), N = schede.length, ora = 0, timers = [];
+var voceOn = false, automatico = false, voce = document.getElementById('voce');
 var punti = document.getElementById('punti');
 for (var i = 0; i < N; i++) punti.appendChild(document.createElement('i'));
 
@@ -222,30 +258,61 @@ function mostra(){
   var a = schede[ora].getAttribute('data-anim');
   if (a === 'cerca') animaCerca();
   if (a === 'visura') animaVisura();
+  if (a === 'targa') animaTarga();
+  if (a === 'copia') animaCopia();
+  parla();
 }
+// ── VOCE (Microsoft Elsa, registrata sul PC): una spiegazione per ogni scheda ──
+function parla(){
+  voce.pause();
+  if (!voceOn) return;
+  voce.src = 'voce/s' + (ora < 9 ? '0' : '') + (ora + 1) + '.mp3';
+  voce.play().catch(function(){});
+}
+voce.addEventListener('ended', function(){
+  if (automatico && ora < N - 1) dopo(900, function(){ vai(1); });
+  else if (ora === N - 1) automatico = false;
+});
 function vai(d, aMano){
-  if (aMano && giro) { clearInterval(giro); giro = null; }
+  if (aMano) automatico = false;
   var n = ora + d; if (n < 0 || n >= N) return;
   ora = n; mostra();
 }
 function avvia(){
-  avviaMusica();
-  if (giro) clearInterval(giro);
-  giro = setInterval(function(){ if (ora < N - 1) vai(1); else { clearInterval(giro); giro = null; } }, 8000);
+  voceOn = true; automatico = true;
+  document.getElementById('suono').textContent = '🔊';
   vai(1);
 }
+function cambiaVoce(){
+  voceOn = !voceOn;
+  document.getElementById('suono').textContent = voceOn ? '🔊' : '🔇';
+  if (voceOn) parla(); else { voce.pause(); automatico = false; }
+}
 function dopo(ms, f){ timers.push(setTimeout(f, ms)); }
+
 function animaCerca(){
   var t = document.getElementById('testoCerca'), parola = 'cintura';
   t.textContent = ''; ['r1', 'r2', 'r3'].forEach(function(id){ document.getElementById(id).classList.remove('vedi'); });
-  for (var i = 0; i < parola.length; i++) (function(k){ dopo(600 + k * 220, function(){ t.textContent = parola.slice(0, k + 1); }); })(i);
-  ['r1', 'r2', 'r3'].forEach(function(id, k){ dopo(600 + parola.length * 220 + 300 + k * 350, function(){ document.getElementById(id).classList.add('vedi'); }); });
+  for (var i = 0; i < parola.length; i++) (function(k){ dopo(1500 + k * 250, function(){ t.textContent = parola.slice(0, k + 1); }); })(i);
+  ['r1', 'r2', 'r3'].forEach(function(id, k){ dopo(1500 + parola.length * 250 + 300 + k * 400, function(){ document.getElementById(id).classList.add('vedi'); }); });
+}
+function animaTarga(){
+  var t = document.getElementById('tTarga'), c = document.getElementById('tCampo'), targa = 'AB123CD';
+  t.textContent = ''; c.textContent = ''; c.classList.remove('pieno');
+  for (var i = 0; i < targa.length; i++) (function(k){ dopo(2500 + k * 300, function(){ t.textContent = targa.slice(0, k + 1); }); })(i);
+  dopo(2500 + targa.length * 300 + 1200, function(){ c.textContent = targa; c.classList.add('pieno'); });
 }
 function animaVisura(){
   var c = schede[ora].querySelectorAll('.campo div'), b = document.getElementById('btnVisura');
   c.forEach(function(x){ x.classList.remove('pieno'); }); b.classList.remove('preme');
-  dopo(800, function(){ b.classList.add('preme'); });
-  c.forEach(function(x, k){ dopo(1700 + k * 450, function(){ x.classList.add('pieno'); }); });
+  dopo(14000, function(){ b.classList.add('preme'); });
+  c.forEach(function(x, k){ dopo(15500 + k * 700, function(){ x.classList.add('pieno'); }); });
+}
+function animaCopia(){
+  var c = schede[ora].querySelectorAll('.campo .dst'), b = document.getElementById('btnCopia');
+  c.forEach(function(x){ x.classList.remove('pieno'); }); b.classList.remove('preme');
+  dopo(6000, function(){ b.classList.add('preme'); });
+  c.forEach(function(x, k){ dopo(7200 + k * 600, function(){ x.classList.add('pieno'); }); });
 }
 
 // scorrimento col dito
@@ -255,49 +322,6 @@ document.getElementById('schede').addEventListener('touchend', function(e){
   if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
   if (dx < -50) vai(1, true); else if (dx > 50) vai(-1, true);
 }, {passive: true});
-
-// ── MUSICHETTA ORIGINALE (Web Audio: niente file, niente musiche esistenti) ──
-var ac = null, musicaOn = false, prossima = 0, passo = 0, motore = null;
-var BPM = 116, SEDICESIMO = 60 / BPM / 4;
-// melodia: 8 battute (16 sedicesimi l'una), numeri = semitoni da Do4, null = pausa
-var MEL = [
-  12,null,16,null, 19,null,16,null, 17,null,16,null, 14,null,null,null,
-  12,null,14,null, 16,null,12,null,  9,null,11,null, 12,null,null,null,
-  17,null,21,null, 19,null,17,null, 16,null,14,null, 12,null,14,null,
-  16,null,19,null, 17,null,16,null, 14,null,null,null, 7,null,null,null,
-  12,null,16,null, 19,null,24,null, 21,null,19,null, 17,null,null,null,
-  16,null,17,null, 19,null,16,null, 14,null,12,null, 14,null,null,null,
-  17,null,16,null, 14,null,12,null,  9,null,12,null, 14,null,16,null,
-  12,null,null,null, 7,null,11,null, 12,null,null,null, null,null,null,null];
-// accordi (uno per battuta): Do, Lam, Fa, Sol, Do, Mim, Fa, Sol-Do
-var ACC = [[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2],[0,4,7],[-8,-5,-1],[-7,-3,0],[-5,-1,2]];
-function freq(s){ return 261.63 * Math.pow(2, s / 12); }
-function nota(f, t, durata, tipo, vol){
-  var o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
-  o.type = tipo; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = 2600;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
-  o.connect(fl); fl.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + durata + 0.05);
-}
-function programma(){
-  while (prossima < ac.currentTime + 0.25) {
-    var p = passo % MEL.length, battuta = Math.floor(p / 16), dentro = p % 16, a = ACC[battuta];
-    if (MEL[p] !== null) nota(freq(MEL[p]), prossima, SEDICESIMO * 3.2, 'triangle', 0.09);
-    if (dentro === 0 || dentro === 8) nota(freq(a[0] - 12), prossima, SEDICESIMO * 7, 'sine', 0.14);              // basso
-    if (dentro === 4 || dentro === 12) a.forEach(function(s){ nota(freq(s), prossima, SEDICESIMO * 3, 'sine', 0.025); }); // accordo
-    if (dentro % 4 === 2) nota(freq(a[2] + 12), prossima, 0.05, 'square', 0.008);                                   // ticchettio
-    prossima += SEDICESIMO; passo++;
-  }
-}
-function avviaMusica(){
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-  if (ac.state === 'suspended') ac.resume();
-  if (musicaOn) return;
-  musicaOn = true; prossima = ac.currentTime + 0.1; passo = 0;
-  motore = setInterval(programma, 60);
-  document.getElementById('suono').textContent = '🔊';
-}
-function fermaMusica(){ musicaOn = false; clearInterval(motore); document.getElementById('suono').textContent = '🔇'; }
-function cambiaSuono(){ if (musicaOn) fermaMusica(); else avviaMusica(); }
 mostra();
 </script>
 </body>
