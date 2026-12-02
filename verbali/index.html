@@ -138,6 +138,7 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 <script src="jszip.min.js"></script>
 <script src="pdf.min.js"></script>
 <script src="visure.js"></script>
+<script src="comuni_gdp.js"></script>
 <script src="strumenti.js"></script>
 <script>
 var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null;
@@ -217,14 +218,16 @@ function apriModulo(id, datiSalvati){
       h += '<div class="campi">';
     }
     var val = '';
-    if (bozza && bozza[c.Name] != null) val = bozza[c.Name];
+    // 02/12: un campo VUOTO nella bozza (es. bozza salvata dalla versione vecchia) riprende l'importo/valore del modulo
+    var daBozza = bozza && bozza[c.Name] != null && !(c.Type !== 'Checkbox' && String(bozza[c.Name]).trim() === '' && m.predefiniti[c.Name] != null);
+    if (daBozza) val = bozza[c.Name];
     else if (c.Type === 'Checkbox') val = false;
     else if (m.predefiniti[c.Name] != null) val = valorePredefinito(m.predefiniti[c.Name]);
     else if (c.auto) val = valorePredefinito(c.auto);
     else if (c.DefaultNow === 'Date') val = valorePredefinito('{DATA}');
     else if (c.DefaultNow === 'Time') val = valorePredefinito('{ORA}');
     // come sul PC: nei campi ancora vuoti la memoria (agenti, giudice di pace, importi, strada/comune di oggi), poi "nulla" nelle dichiarazioni
-    if (!(bozza && bozza[c.Name] != null) && c.Type !== 'Checkbox' && String(val).trim() === '') {
+    if (!daBozza && c.Type !== 'Checkbox' && String(val).trim() === '') {
       val = valoreMemoria(memoria, m, c);
       if (!val && (c.Label === 'Il trasgressore dichiara' || c.Label === 'Ha dichiarato')) val = 'nulla';
     }
@@ -244,6 +247,7 @@ function apriModulo(id, datiSalvati){
   if (sezione !== null) h += '</div></div>';
   $('modulo').innerHTML = h;
   $('datalists').innerHTML = datalistMemoria();
+  gdpApertura(m, bozza);   // 02/12: Giudice di Pace e Prefettura dal comune del fatto (come il PC)
   mettiTargaRapida(m);
   // casella Targa in alto anche nel verbale (se il modulo ha il campo Targa)
   var ct = campiTarga(m);

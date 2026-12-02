@@ -88,6 +88,45 @@ function datalistMemoria(){
   return h;
 }
 
+// ── GIUDICE DI PACE dal comune del fatto (= Set-CLGiudice di ComuniLocalita.ps1) ──
+var gdpManuale = false;
+function gdpComune(v){
+  v = String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  var mm = v.match(/\(([^)]+)\)\s*$/);            // "FRAZIONE (COMUNE)"
+  if (mm && GDP_COMUNI[mm[1].trim()]) return mm[1].trim();
+  if (GDP_COMUNI[v]) return v;
+  if (GDP_LOCALITA[v]) return GDP_LOCALITA[v];
+  return '';
+}
+function eComuneFatto(c){ return (c.Label === 'Comune di' || c.Label === 'Comune') && /accertamento|Sopralluogo/i.test(c.Section); }
+function applicaGdp(valoreComune){
+  if (gdpManuale || !modCorrente) return;
+  var com = gdpComune(valoreComune); if (!com) return;
+  var g = GDP_COMUNI[com], cambiato = false;
+  modCorrente.campi.forEach(function(c){
+    var el = document.getElementById('c_' + c.Name); if (!el) return;
+    if (c.Label === 'Giudice di Pace di' && el.value !== g[0]) { el.value = g[0]; cambiato = true; }
+    else if (/^(Inviata alla )?Prefettura di$/i.test(c.Label) && (g[1] === 'CR' || g[1] === 'MN')) {
+      var pf = g[1] === 'MN' ? 'MANTOVA' : 'CREMONA';
+      if (el.value !== pf) { el.value = pf; cambiato = true; }
+    }
+  });
+  if (cambiato && typeof salvaBozza === 'function') salvaBozza();
+}
+function gdpApertura(m, bozza){
+  gdpManuale = false;   // il giudice competente dipende dal comune del fatto: all'apertura lo rimetto sempre giusto
+  m.campi.forEach(function(c){ if (eComuneFatto(c)) { var el = document.getElementById('c_' + c.Name); if (el && el.value) applicaGdp(el.value); } });
+}
+document.addEventListener('input', function(e){
+  var t = e.target;
+  if (!modCorrente || !t || !t.id || t.id.indexOf('c_') !== 0) return;
+  var nome = t.id.slice(2), c = null;
+  for (var i = 0; i < modCorrente.campi.length; i++) if (modCorrente.campi[i].Name === nome) { c = modCorrente.campi[i]; break; }
+  if (!c) return;
+  if (c.Label === 'Giudice di Pace di') { gdpManuale = true; return; }   // scritto a mano: non lo cambio piu'
+  if (eComuneFatto(c)) applicaGdp(t.value);
+}, true);
+
 // ── VISURE PORTALE (= PortaleMCTC.ps1) ──────────────────
 function valoreDaEtichette(labels){
   var m = modCorrente;
