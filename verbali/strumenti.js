@@ -91,7 +91,9 @@ function valoreDaEtichette(labels){
 function apriVisure(){
   var targa = valoreDaEtichette(['Targa', 'Veicolo targato', 'Targa/Telaio']);
   var patente = valoreDaEtichette(['N. patente', 'Numero patente']);
-  var h = '<p class="nota" style="margin-top:0">1) Accendi la <b>VPN Cisco</b> sul telefono. 2) Apri il Portale e fai la visura. 3) Scarica il PDF. 4) Torna qui e tocca <b>Carica PDF visura</b>: i dati vanno nel verbale da soli.</p>';
+  var h = '<ol class="passi-visura"><li>Accendi la <b>VPN Cisco</b></li><li>Apri il Portale e fai la visura</li><li>Scarica il PDF</li>' +
+    '<li>Apri il PDF scaricato (notifica o cartella Download) e tocca <b>Condividi → Verbali PL</b>: torni qui con i dati già nel verbale</li></ol>' +
+    '<p class="nota">Oppure torna qui tu e tocca <b>Carica PDF visura</b>.</p>';
   if (targa) h += '<button class="btn pieno largo" onclick="apriPortale(\'' + esc(targa).replace(/'/g, '') + '\')">🚗 Copia targa ' + esc(targa) + ' e apri Portale</button>';
   if (patente) h += '<button class="btn pieno largo" onclick="apriPortale(\'' + esc(patente).replace(/'/g, '') + '\')">🪪 Copia patente ' + esc(patente) + ' e apri Portale</button>';
   h += '<button class="btn largo" onclick="apriPortale(\'\')">🌐 Apri solo il Portale</button>';

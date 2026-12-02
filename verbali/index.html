@@ -70,6 +70,7 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .riga-copia div{flex:1;min-width:0}
 .riga-copia small{display:block;font-size:11px;color:var(--muted)}
 .riga-copia b{display:block;font-size:15px;word-break:break-word}
+.passi-visura{margin:0 0 10px 20px;font-size:15px;line-height:1.45}.passi-visura li{margin-bottom:6px}
 h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 .nota{font-size:12px;color:var(--muted);line-height:1.45;margin:14px 2px}
 </style>
@@ -142,12 +143,16 @@ function norm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(
 // ── AVVIO ────────────────────────────────────────────
 fetch('moduli.json').then(function(r){ return r.json(); }).then(function(m){
   MODULI = m; disegnaElenco();
+  // Android puo' chiudere l'app mentre si e' nel Portale: si riapre il modulo che si stava compilando (se ha dati non creati)
+  var aperto = leggiLS('modulo_aperto', null);
+  if (aperto != null && MODULI[aperto] && leggiLS('bozza_' + aperto, null)) apriModulo(aperto);
+  else controllaVisureInArrivo();
   // i modelli sono in 3 pacchetti (modelli1/2/3.zip)
   return Promise.all([1, 2, 3].map(function(n){
     return fetch('modelli' + n + '.zip').then(function(r){ if (!r.ok) throw new Error('modelli' + n + ' ' + r.status); return r.arrayBuffer(); })
       .then(function(b){ return JSZip.loadAsync(b); });
   }));
-}).then(function(zz){ ZIP_MODELLI = zz; var s = $('statoModelli'); s.textContent = '✅ ' + MODULI.length + ' moduli pronti (funziona anche senza linea)'; s.className = 'stato ok'; })
+}).then(function(zz){ ZIP_MODELLI = zz; var s = $('statoModelli'); s.textContent = '✅ ' + MODULI.length + ' moduli pronti (funziona anche senza linea)'; s.className = 'stato ok'; if (!modCorrente) controllaVisureInArrivo(); })
 .catch(function(e){ var s = $('statoModelli'); s.textContent = '⚠️ Modelli non caricati: serve la linea la prima volta (' + e.message + ')'; s.className = 'stato err'; });
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
@@ -237,7 +242,33 @@ function apriModulo(id, datiSalvati){
   $('barraModulo').style.display = 'flex';
   window.scrollTo(0, 0);
   try { history.pushState({modulo: id}, ''); } catch(e){}
+  scriviLS('modulo_aperto', id);
+  controllaVisureInArrivo();
 }
+
+// ── VISURA ARRIVATA CON "CONDIVIDI → Verbali PL" (il service worker la tiene da parte) ──
+function controllaVisureInArrivo(){
+  if (!('caches' in window)) return;
+  if (/[?&]visura=1/.test(location.search)) { try { history.replaceState(history.state, '', location.pathname); } catch(e){} }
+  caches.open('visure-in-arrivo').then(function(c){
+    return c.keys().then(function(keys){
+      if (!keys.length) return;
+      if (!modCorrente) {
+        var s = $('statoModelli'); s.textContent = '📥 Visura ricevuta: apri il modulo del verbale e i dati entrano da soli'; s.className = 'stato ok';
+        return;
+      }
+      return Promise.all(keys.map(function(k){
+        return c.match(k).then(function(r){ return r.blob(); }).then(function(b){
+          var nome = decodeURIComponent(k.url.split('/').pop()).replace(/^\d+_\d+_/, '');
+          return new File([b], nome, {type: 'application/pdf'});
+        });
+      })).then(function(files){
+        return Promise.all(keys.map(function(k){ return c.delete(k); })).then(function(){ caricaVisure(files); });
+      });
+    });
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden' && modCorrente && JSON.stringify(leggiDati()) !== appenaCreato) salvaBozza(); });
 function leggiDati(){
   var d = {}, m = modCorrente;
   for (var i = 0; i < m.campi.length; i++) {
@@ -264,6 +295,7 @@ function tornaHome(daHistory){
   if (modCorrente && JSON.stringify(leggiDati()) !== appenaCreato) salvaBozza();
   appenaCreato = null;
   modCorrente = null;
+  try { localStorage.removeItem('modulo_aperto'); } catch(e){}
   $('testata').textContent = 'Verbali';
   $('vistaModulo').style.display = 'none';
   $('barraModulo').style.display = 'none';
