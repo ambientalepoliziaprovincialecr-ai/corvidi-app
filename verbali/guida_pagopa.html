@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2b5c6b">
+<link rel="icon" href="icona192.png">
+<title>Guida PagoPA telefono</title>
+<style>
+:root{
+  --bg:#eef1f0;--card:#ffffff;--ink:#1f2a24;--muted:#5b6b63;
+  --accent:#2b5c6b;--accent2:#e0ecef;--border:#d8ddd9;--ok:#1e6e3c;--warn:#b45309;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#151b19;--card:#1f2724;--ink:#e6ece9;--muted:#9fb0a8;--accent:#3d7d90;--accent2:#24363b;--border:#33403b;--ok:#4caf74;--warn:#e39a4a}
+}
+:root[data-theme="dark"]{--bg:#151b19;--card:#1f2724;--ink:#e6ece9;--muted:#9fb0a8;--accent:#3d7d90;--accent2:#24363b;--border:#33403b;--ok:#4caf74;--warn:#e39a4a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5}
+header{background:#2b5c6b;color:#fff;padding:14px 16px 16px}
+header small{display:block;font-size:11px;letter-spacing:1px;opacity:.8;font-weight:700}
+header h1{font-size:22px;margin-top:2px}
+header p{font-size:14px;opacity:.9;margin-top:4px}
+main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+ol{padding-left:22px}
+li{margin:6px 0}
+.btn{display:block;width:100%;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;padding:13px 14px;border-radius:10px;margin:10px 0 4px;border:0;font-size:16px;font-family:inherit;cursor:pointer}
+.btn.chiaro{background:var(--accent2);color:var(--ink)}
+.nota{font-size:14px;color:var(--muted);margin-top:8px}
+.attenzione{border-left:4px solid var(--warn);padding:8px 12px;background:var(--accent2);border-radius:6px;font-size:15px;margin-top:10px}
+.ok{border-left:4px solid var(--ok)}
+code{background:var(--accent2);padding:1px 5px;border-radius:4px;font-size:14px;word-break:break-all}
+.sezione{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--muted);margin:22px 4px 10px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<header>
+  <small>PROVINCIA DI CREMONA · POLIZIA LOCALE</small>
+  <h1>PagoPA dal telefono</h1>
+  <p>Con l'app Verbali PL il sito MyPay si compila da solo: nome, codice fiscale, causale, importo e mail.</p>
+</header>
+<main>
+
+<div class="sezione">Da fare una volta sola (circa 10 minuti)</div>
+
+<div class="card">
+  <h2><span class="n">1</span> Installa Firefox</h2>
+  <ol>
+    <li>Tocca il tasto qui sotto (si apre il Play Store).</li>
+    <li>Installa <b>Firefox</b> di <b>Mozilla</b>, quello con la volpe arancione (non "Focus" e non "Nightly").</li>
+    <li>Aprilo una volta: se chiede di diventare il browser predefinito tocca <b>Non ora</b>, se chiede di accedere tocca <b>Salta</b>.</li>
+  </ol>
+  <a class="btn" href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">Apri Firefox nel Play Store</a>
+  <p class="nota">Chrome resta il tuo browser di sempre: Firefox serve solo per il PagoPA.</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span> Aggiungi Tampermonkey a Firefox</h2>
+  <p class="attenzione">I punti 2 e 3 vanno fatti <b>in Firefox</b>. Se stai leggendo in Chrome, tocca prima questo tasto: la guida si riapre in Firefox.</p>
+  <a class="btn chiaro" id="inFirefox" href="#">🦊 Riapri questa guida in Firefox</a>
+  <ol>
+    <li>In Firefox apri la pagina di Tampermonkey (autore <b>Jan Biniok</b>).</li>
+    <li>Tocca <b>Aggiungi a Firefox</b> → <b>Aggiungi</b> → <b>OK</b>.</li>
+  </ol>
+  <a class="btn" href="https://addons.mozilla.org/android/addon/tampermonkey/">Tampermonkey per Firefox</a>
+</div>
+
+<div class="card">
+  <h2><span class="n">3</span> Installa il compilatore</h2>
+  <ol>
+    <li>In Firefox tocca il tasto qui sotto: si apre Tampermonkey con il nome <b>"Verbali PL - Compila PagoPA"</b>.</li>
+    <li>Tocca <b>Installa</b>.</li>
+  </ol>
+  <a class="btn" href="compila_mypay.user.js">Installa il compilatore PagoPA</a>
+  <div class="attenzione">
+    <b>Se si apre una pagina bianca:</b> in Firefox tocca <b>⋮ → Estensioni → Tampermonkey → Dashboard</b>, scheda <b>Utilità</b>, casella <b>"Installa da URL"</b>: incolla l'indirizzo copiato col tasto qui sotto e tocca <b>Installa</b>, poi ancora <b>Installa</b>.
+    <button class="btn chiaro" id="copiaUrl" type="button">📋 Copia l'indirizzo del compilatore</button>
+  </div>
+</div>
+
+<div class="sezione">Ogni volta che fai un PagoPA</div>
+
+<div class="card">
+  <h2><span class="n">4</span> Dal verbale al PagoPA</h2>
+  <ol>
+    <li>Nel verbale controlla che ci siano <b>cognome e nome</b>, <b>codice fiscale</b> del trasgressore e gli <b>importi</b>.</li>
+    <li>Tocca <b>💶 PagoPA</b>.</li>
+    <li>Tocca il tasto verde <b>"MyPay entro 5 giorni"</b> (oppure quello dei 60 giorni). Se il telefono chiede con cosa aprire, scegli <b>Firefox</b>.</li>
+    <li>MyPay si apre in Firefox: in alto compare <b>"PagoPA: compilo..."</b> e in pochi secondi l'avviso è nel carrello.</li>
+    <li>Premi <b>Avanti</b>, scrivi il codice arrivato alla mail <b>pagopacrpolprov@gmail.com</b> e scarica il <b>PDF dell'avviso</b>.</li>
+    <li>Se serve anche l'altro importo (60 giorni), torna nell'app e ripeti dal punto 3: <b>un PagoPA alla volta</b>, ogni carrello è un pagamento.</li>
+  </ol>
+  <p class="attenzione ok">Se compare una scritta <b>rossa</b>, il sito non ha accettato qualcosa: completa a mano i campi che mancano.</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">?</span> Se qualcosa non va</h2>
+  <ol>
+    <li><b>Si apre Chrome invece di Firefox</b>: Firefox non è installato, rifai il punto 1.</li>
+    <li><b>Firefox si apre ma non compila</b>: il compilatore non è installato, rifai il punto 3.</li>
+    <li><b>Mancano gli importi o il tasto PagoPA</b>: chiudi del tutto l'app verbali e riaprila due volte (si aggiorna).</li>
+    <li>In ogni caso, nel foglio PagoPA dell'app ci sono sempre i <b>dati da copiare a mano</b>.</li>
+  </ol>
+</div>
+
+</main>
+<script>
+(function(){
+  var a = document.getElementById('inFirefox'), u = location.href.split('#')[0];
+  if (/Firefox/i.test(navigator.userAgent)) { a.style.display = 'none'; return; }   // gia' in Firefox
+  a.href = 'intent:' + u + '#Intent;package=org.mozilla.firefox;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox') + ';end';
+})();
+document.getElementById('copiaUrl').addEventListener('click', function(){
+  var b = this, u = new URL('compila_mypay.user.js', location.href).href;
+  var fatto = function(){ b.textContent = '✔ indirizzo copiato'; setTimeout(function(){ b.textContent = "📋 Copia l'indirizzo del compilatore"; }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(fatto, function(){ prompt('Copia:', u); });
+  else prompt('Copia:', u);
+});
+</script>
+</body>
+</html>

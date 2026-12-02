@@ -348,6 +348,7 @@ function apriPagoPA(){
     h += '<h4 class="sotto">PagoPA ' + v[1] + '</h4>' + riga('Verbale per infrazione (causale)', 'Verbale n. ' + numero + ' del ' + data + ' - ' + v[1]) + riga('Importo', fmt(tot));
   });
   h += '</details>';
+  h += '<a class="btn largo" style="margin-top:12px;display:block;text-align:center;text-decoration:none" href="guida_pagopa.html" target="_blank">📖 Guida: PagoPA dal telefono (Firefox, una volta sola)</a>';
   h += '<details style="margin-top:8px"><summary><b>Installare il segnalibro "PagoPA compila"</b> (una volta sola)</summary>' +
        '<p class="nota">In Chrome: menu ⋮ → ☆ (aggiungi ai preferiti) su una pagina qualsiasi → Modifica. Nome: <b>PagoPA compila</b>. Al posto dell\'indirizzo incolla questo codice e salva.</p>' +
        '<button class="btn pieno largo" onclick="copiaTesto(SEGNALIBRO_PAGOPA, this)">📋 Copia il codice del segnalibro</button></details>';
