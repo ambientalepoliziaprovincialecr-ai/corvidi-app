@@ -7,11 +7,18 @@ var PAGOPA_URL = 'https://pagamentinlombardia.servizirl.it/mypay4/cittadino/spon
 var PAGOPA_EMAIL = 'pagopacrpolprov@gmail.com';
 // 02/12: segnalibro di Chrome che sul telefono fa quello che sul PC fa l'estensione (carica compila_mypay.js su MyPay)
 var SEGNALIBRO_PAGOPA = "javascript:(function(){var s=document.createElement('script');s.src='https://ambientalepoliziaprovincialecr-ai.github.io/corvidi-app/verbali/compila_mypay.js?'+Date.now();document.body.appendChild(s)})()";
-function apriMyPay(json){
+function apriMyPay(json, soloChrome){
   var b = new TextEncoder().encode(json), s = '';
   for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
   var b64 = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  window.open(PAGOPA_URL + '#vpagopa=' + b64, '_blank');
+  var url = PAGOPA_URL + '#vpagopa=' + b64;
+  // 02/12: sul telefono Android MyPay si apre in FIREFOX (con Tampermonkey compila da solo, senza segnalibro).
+  // Se Firefox non c'e', Android apre l'indirizzo di riserva in Chrome (li' serve il segnalibro "PagoPA compila").
+  if (!soloChrome && /Android/i.test(navigator.userAgent)) {
+    location.href = 'intent:' + url + '#Intent;package=org.mozilla.firefox;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+    return;
+  }
+  window.open(url, '_blank');
 }
 var traccePortale = {};
 
@@ -325,12 +332,13 @@ function apriPagoPA(){
     return '<div class="riga-copia"><div><small>' + esc(etichetta) + '</small><b>' + esc(valore) + '</b></div><button class="btn piccolo" onclick="copiaTesto(this.dataset.v, this)" data-v="' + esc(valore) + '">Copia</button></div>';
   }
   // 02/12: MyPay si apre con i dati dopo il # (come il tasto del PC) e il segnalibro "PagoPA compila" li scrive nel sito (compila_mypay.js)
-  var h = '<p class="nota" style="margin-top:0"><b>1.</b> Tocca il PagoPA da fare (uno alla volta: ogni carrello è un pagamento).<br><b>2.</b> Se MyPay si apre dentro l\'app: menu <b>⋮</b> → <b>Apri in Chrome</b>.<br><b>3.</b> In Chrome tocca la barra dell\'indirizzo, scrivi <b>PagoPA compila</b> e tocca il preferito ⭐: compila tutto (anche la mail) e mette nel carrello.</p>';
+  var h = '<p class="nota" style="margin-top:0">Tocca il PagoPA da fare (uno alla volta: ogni carrello è un pagamento). Sul telefono si apre <b>Firefox</b> e MyPay si compila da solo (anche la mail) e mette nel carrello: tu premi Avanti, scrivi il codice arrivato alla mail e scarichi il PDF.</p>';
   [[i5, 'entro 5 giorni'], [i60, 'entro 60 giorni']].forEach(function(v){
     if (!v[0]) return;
     var tot = v[0] + (spese ? spese : 0);
     var dati = { nome: nome.toUpperCase(), cf: cf, email: PAGOPA_EMAIL, voci: [{ causale: 'Verbale n. ' + numero + ' del ' + data + ' - ' + v[1], importo: fmt(tot) }] };
     h += '<button class="btn pieno largo" style="margin-top:8px" onclick="apriMyPay(this.dataset.d)" data-d="' + esc(JSON.stringify(dati)) + '">💶 MyPay ' + v[1] + ' - € ' + fmt(tot) + '</button>';
+    if (/Android/i.test(navigator.userAgent)) h += '<button class="btn piccolo" style="margin-top:4px" onclick="apriMyPay(this.dataset.d, true)" data-d="' + esc(JSON.stringify(dati)) + '">oppure apri in Chrome (segnalibro PagoPA compila)</button>';
   });
   h += '<details style="margin-top:12px"><summary><b>Dati da copiare a mano</b> (se il segnalibro non c\'è)</summary>';
   h += riga('Nome e Cognome / Ragione sociale', nome.toUpperCase()) + riga('Codice Fiscale / Partita IVA', cf) + riga('Email', PAGOPA_EMAIL);
