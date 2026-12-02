@@ -83,6 +83,11 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
 .punti{flex:1;display:flex;justify-content:center;gap:6px}
 .punti i{width:8px;height:8px;border-radius:4px;background:#c9d3d6;transition:all .3s}
 .punti i.on{width:22px;background:var(--accent)}
+.musica{display:flex;align-items:center;gap:12px;background:#fff;border-top:1px solid #d9e3e6;padding:8px 14px}
+#yt{width:200px;height:113px;flex-shrink:0;border-radius:8px;overflow:hidden;background:#000}
+.musica-txt{font-size:13px;color:var(--muted);line-height:1.35}
+.musica-txt b{color:var(--accent);font-size:15px}
+@media (max-height:700px){.musica{padding:4px 10px}}
 .grande{font-size:22px;font-weight:800;color:var(--accent);margin-top:14px}
 </style>
 </head>
@@ -201,6 +206,7 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
     </section>
   </div>
 
+  <div class="musica"><div id="yt"></div><div class="musica-txt">🎵 <b>Fortnite Og Mode</b><br>Aye Brown<br><small>dal lettore YouTube</small></div></div>
   <div class="piede">
     <button class="nav" id="indietro" onclick="vai(-1, true)" disabled>‹ Indietro</button>
     <div class="punti" id="punti"></div>
@@ -288,15 +294,41 @@ function programma(){
     prossima += SEDICESIMO; passo++;
   }
 }
-function avviaMusica(){
+// musichetta di riserva (se YouTube non va, per esempio senza linea)
+function avviaSintetizzatore(){
   if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   if (ac.state === 'suspended') ac.resume();
-  if (musicaOn) return;
-  musicaOn = true; prossima = ac.currentTime + 0.1; passo = 0;
+  if (motore) return;
+  prossima = ac.currentTime + 0.1; passo = 0;
   motore = setInterval(programma, 60);
-  document.getElementById('suono').textContent = '🔊';
 }
-function fermaMusica(){ musicaOn = false; clearInterval(motore); document.getElementById('suono').textContent = '🔇'; }
+function fermaSintetizzatore(){ clearInterval(motore); motore = null; }
+
+// ── CANZONE: "Fortnite Og Mode" di Aye Brown, dal lettore ufficiale YouTube (il brano non viene copiato) ──
+var VIDEO = 'B0IzpBs_T0E', yt = null, ytPronto = false, ytKo = false, usaYT = false;
+window.onYouTubeIframeAPIReady = function(){
+  yt = new YT.Player('yt', {
+    videoId: VIDEO, width: 200, height: 113,
+    playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: VIDEO, modestbranding: 1 },
+    events: {
+      onReady: function(){ ytPronto = true; },
+      onError: function(){ ytKo = true; if (usaYT && musicaOn) { usaYT = false; avviaSintetizzatore(); } },
+      onStateChange: function(e){ if (e.data === 1) { musicaOn = true; document.getElementById('suono').textContent = '🔊'; } }
+    }
+  });
+};
+(function(){ var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = function(){ ytKo = true; }; document.head.appendChild(s); })();
+
+function avviaMusica(){
+  musicaOn = true; document.getElementById('suono').textContent = '🔊';
+  if (yt && ytPronto && !ytKo) { usaYT = true; fermaSintetizzatore(); yt.unMute(); yt.setVolume(70); yt.playVideo(); }
+  else { usaYT = false; avviaSintetizzatore(); }
+}
+function fermaMusica(){
+  musicaOn = false; document.getElementById('suono').textContent = '🔇';
+  if (yt && ytPronto) { try { yt.pauseVideo(); } catch(e){} }
+  fermaSintetizzatore();
+}
 function cambiaSuono(){ if (musicaOn) fermaMusica(); else avviaMusica(); }
 mostra();
 </script>
