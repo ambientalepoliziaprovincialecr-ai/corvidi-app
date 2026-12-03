@@ -35,6 +35,13 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .voce b{display:block;font-size:15px}
 .voce .num{display:inline-block;min-width:34px;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-right:6px;text-align:center}
 .voce small{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gruppi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gruppo{min-height:54px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;text-align:left;padding:6px 10px;display:flex;align-items:center;gap:8px;line-height:1.2}
+.gruppo .ic{font-size:22px}
+.gruppo small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.gruppo.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.gruppo.on small{color:#d2e2e6}
+.voce .gr{display:inline-block;font-size:10px;font-weight:700;color:var(--accent);background:var(--accent2);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .vuoto{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
 .sez{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .sez h2{font-size:14px;font-weight:700;background:var(--head);border-bottom:1px solid var(--border);padding:10px 12px;color:var(--accent)}
@@ -96,9 +103,10 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
     <button class="tab" id="tabFatti" onclick="mostraTab('fatti')">🗂 Verbali fatti</button>
   </div>
   <div id="pannelloModuli">
+    <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 10 · 03/12 · 🔒 accesso Google</div>
+    <div class="stato" style="margin-top:-4px">Versione 11 · 03/12 · moduli divisi in gruppi</div>
     <div id="elenco"></div>
   </div>
   <div id="pannelloFatti" style="display:none">
@@ -170,19 +178,53 @@ fetch('moduli.json').then(function(r){ return r.json(); }).then(function(m){
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
 
 // ── ELENCO E RICERCA ─────────────────────────────────
+// 03/12: moduli divisi in gruppi con bottoni. Se si scrive nella ricerca si cerca in TUTTI i gruppi.
+var GRUPPI = [
+  {k: 'cds', ic: '🚗', t: 'Codice della Strada'},
+  {k: 'mono', ic: '🛴', t: 'Monopattini'},
+  {k: 'seq', ic: '🔒', t: 'Sequestri e fermi'},
+  {k: 'isp', ic: '🔍', t: 'Ispezioni e sopralluoghi'},
+  {k: 'caccia', ic: '🦆', t: 'Caccia e Pesca'},
+  {k: 'tutti', ic: '📚', t: 'Tutti i moduli'}
+];
+var gruppoScelto = leggiLS('gruppo_moduli', 'cds');
+function gruppoDi(m){
+  var n = m.nome;
+  if (/^Monopattino/i.test(n)) return 'mono';
+  if (/^Sequestro o Fermo/i.test(n)) return 'seq';
+  if (/^(Verbale Ispezione|Ispezioni Amministrative|Verbale Sopralluogo)/i.test(n)) return 'isp';
+  if (/^Caccia e Pesca/i.test(n)) return 'caccia';
+  return 'cds';
+}
+function nomeGruppo(k){ for (var i = 0; i < GRUPPI.length; i++) if (GRUPPI[i].k === k) return GRUPPI[i]; return GRUPPI[0]; }
+function scegliGruppo(k){ gruppoScelto = k; scriviLS('gruppo_moduli', k); $('cerca').value = ''; disegnaElenco(); window.scrollTo(0, 0); }
+function disegnaGruppi(){
+  var conta = {tutti: MODULI.length};
+  for (var i = 0; i < MODULI.length; i++) { var g = gruppoDi(MODULI[i]); conta[g] = (conta[g] || 0) + 1; }
+  var h = '';
+  for (var j = 0; j < GRUPPI.length; j++) {
+    var G = GRUPPI[j], c = conta[G.k] || 0;
+    h += '<button class="gruppo' + (G.k === gruppoScelto ? ' on' : '') + '" data-g="' + G.k + '" onclick="scegliGruppo(this.dataset.g)"><span class="ic">' + G.ic + '</span><span>' + esc(G.t) + '<small>' + c + (c === 1 ? ' modulo' : ' moduli') + '</small></span></button>';
+  }
+  $('gruppi').innerHTML = h;
+}
 function disegnaElenco(){
+  disegnaGruppi();
   var q = norm($('cerca').value).trim(), parole = q ? q.split(/\s+/) : [];
   var h = '', n = 0;
   for (var i = 0; i < MODULI.length; i++) {
-    var m = MODULI[i];
+    var m = MODULI[i], g = gruppoDi(m);
+    if (!parole.length && gruppoScelto !== 'tutti' && g !== gruppoScelto) continue;
     var testo = norm(m.num + ' ' + m.nome + ' ' + m.titolo + ' ' + m.cerca + ' ' + m.nome.replace(/articolo /i, 'art '));
     var ok = true;
     for (var p = 0; p < parole.length; p++) if (testo.indexOf(parole[p]) < 0) { ok = false; break; }
     if (!ok) continue;
     n++;
-    h += '<button class="voce" onclick="apriModulo(' + m.id + ')"><b><span class="num">' + esc(m.num) + '</span>' + esc(m.nome) + '</b><small>' + esc(m.cerca || m.titolo) + '</small></button>';
+    var etich = (parole.length || gruppoScelto === 'tutti') ? '<span class="gr">' + nomeGruppo(g).ic + ' ' + esc(nomeGruppo(g).t) + '</span>' : '';
+    h += '<button class="voce" onclick="apriModulo(' + m.id + ')"><b><span class="num">' + esc(m.num) + '</span>' + esc(m.nome) + etich + '</b><small>' + esc(m.cerca || m.titolo) + '</small></button>';
   }
-  $('elenco').innerHTML = h || '<div class="vuoto">Nessun modulo trovato</div>';
+  var testa = parole.length ? '<div class="stato">🔎 Ricerca in tutti i gruppi: ' + n + ' trovati</div>' : '';
+  $('elenco').innerHTML = testa + (h || '<div class="vuoto">Nessun modulo trovato</div>');
 }
 function mostraTab(t){
   $('tabModuli').className = 'tab' + (t === 'moduli' ? ' on' : '');
