@@ -1,4 +1,4 @@
-// ✨ SISTEMA TESTO CON IA (03/12/2026 v1.01)
+// ✨ SISTEMA TESTO CON IA (03/12/2026 v1.02)
 // Il testo dettato va allo script Google "IA TESTO VERBALI", che lo passa a Gemini e lo restituisce in stile verbale.
 // Prima dell'invio targhe, codici fiscali, telefoni ed e-mail vengono sostituiti da segnaposto [[T1]] e rimessi al ritorno.
 var IA_URL = 'https://script.google.com/macros/s/AKfycbzwlUR9-7ihxvIzhOjzFSthZvpBjeeO9rReketK7mR8lwfDy1DEZ-fJIMjz7jgc4JXHbg/exec';
@@ -31,7 +31,7 @@ function iaSistema(nome){
   var etichetta = (ta.previousElementSibling && ta.previousElementSibling.textContent) || '';
   var m = iaMaschera(testo);
   apriFoglio('✨ Sistemo il testo...', '<p class="nota" id="iaAttesa">Attendi 10-20 secondi.</p>');
-  var corpo = JSON.stringify({testo: m.testo, campo: etichetta});
+  var corpo = JSON.stringify({testo: m.testo, campo: etichetta, sessione: (window.accSessione ? accSessione() : '')});
   // se Google non risponde entro 40 secondi si riprova una volta da soli
   function chiedi(tentativo){
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -49,6 +49,7 @@ function iaSistema(nome){
   }
   chiedi(1)
     .then(function(j){
+      if (j.accesso === false) { chiudiFoglio(); if (window.accEsci) accEsci(); throw new Error("Rifai l'accesso con Google"); }
       if (!j.ok) throw new Error(j.errore || 'errore');
       var nuovo = iaSmaschera(j.testo, m.mappa);
       window._iaProposta = {nome: nome, testo: nuovo, vecchio: ta.value};
