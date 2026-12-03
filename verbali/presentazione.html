@@ -92,6 +92,24 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
 .bottone-finto.grosso{display:block;text-align:center;padding:8px;background:var(--accent);color:#fff;font-size:11px}
 .mini-sez{font-size:10px;font-weight:700;color:var(--accent);margin:4px 0}
 .telefono{height:320px}
+
+/* 03/12: tendina comuni + IA */
+.tendina{border:1px solid #d9e3e6;border-radius:8px;margin-top:3px;overflow:hidden;opacity:0;transition:opacity .4s}
+.tendina.vedi{opacity:1}
+.tendina div{font-size:11px;padding:5px 7px;border-bottom:1px solid #eef2f3;text-align:left}
+.tendina div.sel{background:var(--chiaro);font-weight:700}
+.telefono.alto{width:260px;height:390px}
+.ia-campo{border:1px solid #d9e3e6;border-radius:7px;min-height:150px;padding:6px 7px;font-size:10.5px;line-height:1.35;text-align:left;transition:all .5s;color:var(--ink)}
+.ia-campo.sporco{background:#fff8e6;border-color:var(--oro)}
+.ia-campo.pulito{background:#e6f5ec;border-color:var(--verde)}
+.ia-campo .cursore:after{content:"|";animation:lampeggia 1s steps(1) infinite;color:var(--accent)}
+.ia-btn{display:block;text-align:center;margin-top:7px;border:1px solid var(--accent);border-radius:7px;font-size:11px;font-weight:700;color:var(--accent);padding:6px}
+.ia-btn.preme{animation:preme 1s ease 1}
+.ia-btn.verde{background:var(--verde);border-color:var(--verde);color:#fff;opacity:0;transition:opacity .4s}
+.ia-btn.verde.vedi{opacity:1}
+.mic{display:inline-block;font-size:13px;opacity:0;transition:opacity .3s}
+.mic.vedi{opacity:1;animation:salta 1s ease-in-out infinite}
+.attesa{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;min-height:15px}
 </style>
 </head>
 <body>
@@ -213,6 +231,47 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
     </section>
 
     <!-- 10 -->
+    <section class="scheda" data-anim="comuni">
+      <h2>🆕 Tendina dei comuni</h2>
+      <p class="sotto" style="margin-bottom:10px"><b>113 comuni</b> e <b>436 località</b> della provincia di Cremona. Scegli la località e il comune entra da solo. Importi e punti controllati col <b>prontuario 2026</b>.</p>
+      <div class="telefono"><div class="schermo">
+        <div class="barra">Luogo del fatto</div>
+        <div class="dentro">
+          <div class="campo"><small>Comune</small><div class="pieno" id="cComune" style="color:var(--ink);background:#fff;border-color:var(--accent)"></div></div>
+          <div class="tendina" id="cTendina"><div>PIEVE D'OLMI</div><div>PIEVE SAN GIACOMO</div><div>PIEVE DELMONA (GADESCO-PIEVE DELMONA)</div><div id="cScelta">PIEVE TERZAGNI (PESCAROLO ED UNITI)</div></div>
+          <div class="campo" style="margin-top:8px"><small>In località</small><div id="cLoc"></div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 11 -->
+    <section class="scheda" data-anim="ia">
+      <h2>🆕 ✨ Sistema testo con IA</h2>
+      <p class="sotto" style="margin-bottom:6px;font-size:15px">Esempio: ispezione su un campo con <b>liquami sparsi</b>. Detti come viene, poi tocchi ✨.</p>
+      <div class="telefono alto"><div class="schermo">
+        <div class="barra">247 · Verbale Ispezione</div>
+        <div class="dentro">
+          <div class="campo" style="margin-bottom:3px"><small>I verbalizzanti hanno accertato quanto segue <span class="mic" id="iaMic">🎤</span></small></div>
+          <div class="ia-campo" id="iaCampo"></div>
+          <span class="ia-btn" id="iaBtn">✨ Sistema testo con IA</span>
+          <div class="attesa" id="iaAttesa"></div>
+          <span class="ia-btn verde" id="iaUsa">✅ Usa questo testo</span>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- 12 -->
+    <section class="scheda">
+      <h2>✨ Tre regole per l'IA</h2>
+      <ul class="elenco">
+        <li><span class="num">1</span><span>Detta <b>solo i fatti</b>: mai nomi, codici fiscali o dati personali (il testo passa da Google). Le targhe l'app le nasconde da sola.</span></li>
+        <li><span class="num">2</span><span><b>Rileggi sempre</b> prima di usarlo: l'IA può sbagliare o aggiungere parole.</span></li>
+        <li><span class="num">3</span><span>Non ti piace? <b>✖ Tieni il mio</b> o <b>↩️ Torna al mio testo</b>.</span></li>
+      </ul>
+      <p class="nota">Serve la linea internet · 10-30 secondi.</p>
+    </section>
+
+    <!-- 13 -->
     <section class="scheda">
       <h2>Stampa</h2>
       <div class="passi"><span>📄 Crea verbale</span><em>→</em><span>📤 Apri / Stampa</span><em>→</em><span>Collabora</span><em>→</em><span>⋮ Stampa</span></div>
@@ -223,11 +282,11 @@ h2{font-size:26px;color:var(--accent);margin-bottom:14px}
       <p class="nota">Stampante portatile <b>HP</b> (Wi-Fi). Puoi anche salvare il PDF.</p>
     </section>
 
-    <!-- 11 -->
+    <!-- 14 -->
     <section class="scheda">
       <h2>Da sapere</h2>
       <ul class="elenco">
-        <li><span class="em">🔒</span><span>I dati dei verbali restano <b>solo sul tuo telefono</b>: non vanno su internet.</span></li>
+        <li><span class="em">🔒</span><span>I dati dei verbali restano <b>solo sul tuo telefono</b>. Esce solo il testo che mandi all'IA: lì <b>niente nomi</b>.</span></li>
         <li><span class="em">🗂</span><span>I verbali fatti sono nella scheda <b>Verbali fatti</b>: puoi riaprirli e correggerli.</span></li>
         <li><span class="em">🙋</span><span>Per problemi chiedi a <b>Riccardo Borrini</b>.</span></li>
       </ul>
@@ -260,6 +319,8 @@ function mostra(){
   if (a === 'visura') animaVisura();
   if (a === 'targa') animaTarga();
   if (a === 'copia') animaCopia();
+  if (a === 'comuni') animaComuni();
+  if (a === 'ia') animaIA();
   parla();
 }
 // ── VOCE (Microsoft Elsa, registrata sul PC): una spiegazione per ogni scheda ──
@@ -313,6 +374,34 @@ function animaCopia(){
   c.forEach(function(x){ x.classList.remove('pieno'); }); b.classList.remove('preme');
   dopo(6000, function(){ b.classList.add('preme'); });
   c.forEach(function(x, k){ dopo(7200 + k * 600, function(){ x.classList.add('pieno'); }); });
+}
+
+
+// 03/12: tendina dei comuni (voce s10)
+function animaComuni(){
+  var c = document.getElementById('cComune'), t = document.getElementById('cTendina'), sc = document.getElementById('cScelta'), l = document.getElementById('cLoc');
+  c.textContent = ''; t.classList.remove('vedi'); sc.classList.remove('sel'); l.textContent = ''; l.classList.remove('pieno');
+  ['P','PI','PIE','PIEV','PIEVE'].forEach(function(x, k){ dopo(9000 + k * 300, function(){ c.textContent = x; }); });
+  dopo(10400, function(){ t.classList.add('vedi'); });
+  dopo(12500, function(){ sc.classList.add('sel'); });
+  dopo(13500, function(){ c.textContent = 'PESCAROLO ED UNITI'; t.classList.remove('vedi'); });
+  dopo(14500, function(){ l.textContent = 'PIEVE TERZAGNI'; l.classList.add('pieno'); });
+}
+// 03/12: esempio IA, verbale di ispezione sui liquami (voce s11: dettatura ~14 s, tocco ✨ ~24 s, testo ~29 s, Usa ~35 s)
+function animaIA(){
+  var c = document.getElementById('iaCampo'), m = document.getElementById('iaMic'), b = document.getElementById('iaBtn'), a = document.getElementById('iaAttesa'), u = document.getElementById('iaUsa');
+  var dettato = 'campo cascina bella ore 9 e 30 liquami sparsi su tutto il terreno odore forte pozzanghere scure liquame nel fosso non interrato foto fatte';
+  var pulito = 'Alle ore 9:30, presso il campo agricolo in località Cascina Bella, gli operanti accertavano la presenza di liquami sparsi su tutto il terreno, dai quali promanava un forte odore, con formazione di pozzanghere scure. Si constatava che il liquame, non interrato, scorreva all\'interno del fosso adiacente. Si procedeva ai rilievi fotografici dello stato dei luoghi.';
+  c.textContent = ''; c.className = 'ia-campo'; m.classList.remove('vedi'); b.classList.remove('preme'); a.textContent = ''; u.classList.remove('vedi', 'preme');
+  dopo(14000, function(){ m.classList.add('vedi'); c.classList.add('sporco', 'cursore'); });
+  var passo = 8500 / dettato.length;
+  for (var i = 0; i < dettato.length; i++) (function(k){ dopo(14500 + k * passo, function(){ c.textContent = dettato.slice(0, k + 1); }); })(i);
+  dopo(23300, function(){ m.classList.remove('vedi'); c.classList.remove('cursore'); });
+  dopo(24000, function(){ b.classList.add('preme'); });
+  dopo(24600, function(){ a.textContent = '✨ Sistemo il testo...'; });
+  dopo(29000, function(){ a.textContent = ''; c.className = 'ia-campo pulito'; c.textContent = pulito; u.classList.add('vedi'); });
+  dopo(35300, function(){ u.classList.add('preme'); });
+  dopo(36400, function(){ a.textContent = '✅ Testo nel verbale'; });
 }
 
 // scorrimento col dito
