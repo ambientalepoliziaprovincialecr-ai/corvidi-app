@@ -30,12 +30,12 @@ function iaSistema(nome){
   if (IA_URL.indexOf('https://') !== 0) { stato('IA non ancora collegata', 'err'); return; }
   var etichetta = (ta.previousElementSibling && ta.previousElementSibling.textContent) || '';
   var m = iaMaschera(testo);
-  apriFoglio('✨ Sistemo il testo...', '<p class="nota" id="iaAttesa">Attendi 10-20 secondi.</p>');
+  apriFoglio('✨ Sistemo il testo...', '<p class="nota" id="iaAttesa">Attendi, di solito 10-40 secondi.</p>');
   var corpo = JSON.stringify({testo: m.testo, campo: etichetta, sessione: (window.accSessione ? accSessione() : '')});
-  // se Google non risponde entro 40 secondi si riprova una volta da soli
+  // se Google non risponde entro 60 secondi si riprova una volta da soli
   function chiedi(tentativo){
     var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 40000);
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 60000);
     return fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: corpo, signal: ctrl ? ctrl.signal : undefined})
       .then(function(r){ clearTimeout(timer); return r.json(); })
       .catch(function(e){
