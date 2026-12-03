@@ -134,6 +134,53 @@ document.addEventListener('input', function(e){
   if (eComuneFatto(c)) applicaGdp(t.value);
 }, true);
 
+// ── COMUNI E LOCALITA' (= ComuniLocalita.ps1 del PC, 03/12) ──
+// tendina con i 113 comuni della provincia di Cremona + frazioni "LOCALITA' (COMUNE)";
+// se si sceglie una localita': nel campo Comune resta il comune e la localita' va nel campo In localita' (o in coda alla strada)
+var ETICHETTE_LUOGO = ['Comune di', 'Dal Comune di', 'Comune', 'Residente a', 'Nato/a a', 'Nato a', 'Località', 'In località'];
+var dlLuoghi = null;
+function datalistLuoghi(){
+  if (dlLuoghi === null) {
+    var h = '<datalist id="dl_luoghi_cr">';
+    (typeof CL_CREMONA !== 'undefined' ? CL_CREMONA : []).forEach(function(n){ h += '<option value="' + esc(n) + '">'; });
+    (typeof CL_LOCALITA !== 'undefined' ? CL_LOCALITA : []).forEach(function(l){ h += '<option value="' + esc(l[0] + ' (' + l[1] + ')') + '">'; });
+    dlLuoghi = h + '</datalist>';
+  }
+  return dlLuoghi;
+}
+function campoSezione(sez, etichette){
+  for (var i = 0; i < modCorrente.campi.length; i++) { var c = modCorrente.campi[i]; if (c.Section === sez && etichette.indexOf(c.Label) >= 0) return campoEl(c.Name); }
+  return null;
+}
+function risolviLuogo(c, el){
+  var v = String(el.value || '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/[’`]/g, "'");
+  var mm = v.match(/^(.+?) \((.+)\)$/); if (!mm || typeof CL_LOCALITA === 'undefined') return;
+  var loc = null, com = null;
+  for (var i = 0; i < CL_LOCALITA.length; i++) if (CL_LOCALITA[i][0] === mm[1] && CL_LOCALITA[i][1] === mm[2]) { loc = mm[1]; com = mm[2]; break; }
+  if (!loc) return;
+  if (c.Label === 'Località' || c.Label === 'In località') {
+    el.value = loc;
+    var tc = campoSezione(c.Section, ['Comune di', 'Comune']);
+    if (tc && !tc.value.trim()) { tc.value = com; }
+  } else {
+    el.value = com;
+    var tl = campoSezione(c.Section, ['Località', 'In località']);
+    if (tl) { if (!tl.value.trim()) tl.value = loc + ','; }
+    else {
+      var ts = campoSezione(c.Section, ['Della strada']);
+      if (ts && ts.value.toUpperCase().indexOf(loc) < 0) ts.value = [ts.value.trim().replace(/,$/, ''), 'LOCALITÀ ' + loc + ','].filter(function(x){ return x; }).join(' ');
+    }
+  }
+  modCorrente.campi.forEach(function(k){ if (eComuneFatto(k)) { var e2 = campoEl(k.Name); if (e2 && e2.value) applicaGdp(e2.value); } });
+  if (typeof salvaBozza === 'function') salvaBozza();
+}
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if (!modCorrente || !t || !t.id || t.id.indexOf('c_') !== 0) return;
+  var nome = t.id.slice(2);
+  for (var i = 0; i < modCorrente.campi.length; i++) { var c = modCorrente.campi[i]; if (c.Name === nome) { if (ETICHETTE_LUOGO.indexOf(c.Label) >= 0) risolviLuogo(c, t); return; } }
+}, true);
+
 // ── VISURE PORTALE (= PortaleMCTC.ps1) ──────────────────
 function valoreDaEtichette(labels){
   var m = modCorrente;

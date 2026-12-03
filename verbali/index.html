@@ -238,7 +238,7 @@ function apriModulo(id, datiSalvati){
       var stretto = (c.Narrow || c.Len) && !c.Wide;
       h += '<div class="campo' + (stretto ? ' stretto' : '') + '"><label for="' + esc(idc) + '">' + esc(c.Label) + '</label>';
       if (c.Multiline) h += '<textarea id="' + esc(idc) + '" oninput="salvaBozza()">' + esc(val) + '</textarea>';
-      else h += '<input type="text" id="' + esc(idc) + '" value="' + esc(val) + '"' + (c.Len ? ' maxlength="' + c.Len + '"' : '') + (c.Len === 16 ? ' autocapitalize="characters"' : '') + (memTipo(c) === 'Elenco' ? ' list="dl_' + esc(memChiave(c).replace(/\W/g, '_')) + '"' : '') + ' oninput="salvaBozza()">';
+      else h += '<input type="text" id="' + esc(idc) + '" value="' + esc(val) + '"' + (c.Len ? ' maxlength="' + c.Len + '"' : '') + (c.Len === 16 ? ' autocapitalize="characters"' : '') + (memTipo(c) === 'Elenco' ? ' list="dl_' + esc(memChiave(c).replace(/\W/g, '_')) + '"' : (ETICHETTE_LUOGO.indexOf(c.Label) >= 0 ? ' list="dl_luoghi_cr" autocomplete="off"' : '')) + ' oninput="salvaBozza()">';
       if (ETICHETTE_TARGA.indexOf(c.Label) >= 0) h += '<button type="button" class="btn piccolo visura-campo" onclick="visuraDaCampo(this.dataset.n)" data-n="' + esc(c.Name) + '">🔎 Visura veicolo</button>';
       if (ETICHETTE_PATENTE.indexOf(c.Label) >= 0) h += '<button type="button" class="btn piccolo visura-campo" onclick="visuraDaCampo(this.dataset.n)" data-n="' + esc(c.Name) + '">🔎 Visura patente</button>';
       h += '</div>';
@@ -246,7 +246,7 @@ function apriModulo(id, datiSalvati){
   }
   if (sezione !== null) h += '</div></div>';
   $('modulo').innerHTML = h;
-  $('datalists').innerHTML = datalistMemoria();
+  $('datalists').innerHTML = datalistMemoria() + datalistLuoghi();   // 03/12: + comuni e localita' della provincia di Cremona
   gdpApertura(m, bozza);   // 02/12: Giudice di Pace e Prefettura dal comune del fatto (come il PC)
   mettiTargaRapida(m);
   // casella Targa in alto anche nel verbale (se il modulo ha il campo Targa)
