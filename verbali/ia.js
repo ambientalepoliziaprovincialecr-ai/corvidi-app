@@ -1,4 +1,4 @@
-// ✨ SISTEMA TESTO CON IA (03/12/2026 v1.00)
+// ✨ SISTEMA TESTO CON IA (03/12/2026 v1.01)
 // Il testo dettato va allo script Google "IA TESTO VERBALI", che lo passa a Gemini e lo restituisce in stile verbale.
 // Prima dell'invio targhe, codici fiscali, telefoni ed e-mail vengono sostituiti da segnaposto [[T1]] e rimessi al ritorno.
 var IA_URL = 'https://script.google.com/macros/s/AKfycbzwlUR9-7ihxvIzhOjzFSthZvpBjeeO9rReketK7mR8lwfDy1DEZ-fJIMjz7jgc4JXHbg/exec';
@@ -30,9 +30,24 @@ function iaSistema(nome){
   if (IA_URL.indexOf('https://') !== 0) { stato('IA non ancora collegata', 'err'); return; }
   var etichetta = (ta.previousElementSibling && ta.previousElementSibling.textContent) || '';
   var m = iaMaschera(testo);
-  apriFoglio('✨ Sistemo il testo...', '<p class="nota">Attendi qualche secondo.</p>');
-  fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({testo: m.testo, campo: etichetta})})
-    .then(function(r){ return r.json(); })
+  apriFoglio('✨ Sistemo il testo...', '<p class="nota" id="iaAttesa">Attendi 10-20 secondi.</p>');
+  var corpo = JSON.stringify({testo: m.testo, campo: etichetta});
+  // se Google non risponde entro 40 secondi si riprova una volta da soli
+  function chiedi(tentativo){
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 40000);
+    return fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: corpo, signal: ctrl ? ctrl.signal : undefined})
+      .then(function(r){ clearTimeout(timer); return r.json(); })
+      .catch(function(e){
+        clearTimeout(timer);
+        if (tentativo === 1 && e && e.name === 'AbortError') {
+          var a = document.getElementById('iaAttesa'); if (a) a.textContent = 'Google è lento, riprovo...';
+          return chiedi(2);
+        }
+        throw (e && e.name === 'AbortError') ? new Error('Google non risponde, riprova tra poco') : e;
+      });
+  }
+  chiedi(1)
     .then(function(j){
       if (!j.ok) throw new Error(j.errore || 'errore');
       var nuovo = iaSmaschera(j.testo, m.mappa);
