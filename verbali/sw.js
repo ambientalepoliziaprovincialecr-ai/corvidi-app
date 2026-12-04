@@ -1,17 +1,48 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
-// Cambiare VERSIONE quando si aggiornano i modelli o la pagina.
-var VERSIONE = 'verbali-v11b';
-var FILE = ['./', './index.html', './moduli.json', './modelli1.zip', './modelli2.zip', './modelli3.zip', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png'];
+// Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
+// Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
+var VERSIONE = 'verbali-v12';
+var MODELLI = 'verbalimodelli-1';
+var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
+var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png'];
+var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
+
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(Promise.all([
+    caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }),
+    // i modelli: se ci sono gia' non si toccano; al primo passaggio dalla v11b si copiano dalla cache vecchia 'verbali-...'
+    // (stessi file); se cambia MODELLI si riscaricano dal sito
+    caches.open(MODELLI).then(function(m){
+      return caches.keys().then(function(nomi){
+        var vecchie = nomi.filter(function(n){ return n.indexOf('verbali-') === 0; });
+        return Promise.all(ZIP.map(function(z){
+          return m.match(z).then(function(gia){
+            if (gia) return null;
+            var cerca = vecchie.reduce(function(p, n){
+              return p.then(function(r){ return r || caches.open(n).then(function(c){ return c.match(z, {ignoreSearch: true}); }); });
+            }, Promise.resolve(null));
+            return cerca.then(function(vecchio){ return vecchio ? m.put(z, vecchio) : m.add(new Request(z, {cache: 'reload'})); });
+          });
+        }));
+      });
+    })
+  ]).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(k){
-    return Promise.all(k.filter(function(n){ return n.indexOf('verbali-') === 0 && n !== VERSIONE; }).map(function(n){ return caches.delete(n); }));
+    return Promise.all(k.filter(function(n){
+      return (n.indexOf('verbali-') === 0 && n !== VERSIONE) || (n.indexOf('verbalimodelli-') === 0 && n !== MODELLI);
+    }).map(function(n){ return caches.delete(n); }));
   }).then(function(){ return self.clients.claim(); }));
 });
-// modelli1-3.zip (22 MB) e moduli.json: sempre dalla copia sul telefono (si riscaricano solo cambiando VERSIONE).
-// Il resto: prima la rete (cosi' arrivano gli aggiornamenti), se manca la linea la copia salvata.
+
+function conTempo(p, ms){
+  return new Promise(function(ok, no){
+    var t = setTimeout(function(){ no(new Error('lento')); }, ms);
+    p.then(function(r){ clearTimeout(t); ok(r); }, function(err){ clearTimeout(t); no(err); });
+  });
+}
+
 self.addEventListener('fetch', function(e){
   // "Condividi -> Verbali PL" di un PDF: si tiene il file da parte e si apre l'app, che lo carica nel verbale aperto
   if (e.request.method === 'POST' && /\/ricevi-visura$/.test(new URL(e.request.url).pathname)) {
@@ -28,14 +59,39 @@ self.addEventListener('fetch', function(e){
     return;
   }
   if (e.request.method !== 'GET') return;
-  if (/modelli\d\.zip|moduli\.json/.test(e.request.url)) {
+  // modelli (22 MB) e moduli.json: sempre dalla copia sul telefono
+  if (/modelli\d\.zip/.test(e.request.url)) {
+    e.respondWith(caches.open(MODELLI).then(function(m){
+      return m.match(e.request, {ignoreSearch: true}).then(function(r){
+        return r || caches.match(e.request, {ignoreSearch: true}).then(function(v){
+          return v || fetch(e.request).then(function(n){ if (n && n.ok) m.put(e.request, n.clone()); return n; });
+        });
+      });
+    }));
+    return;
+  }
+  if (/moduli\.json/.test(e.request.url)) {
     e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(function(r){ return r || fetch(e.request); }));
     return;
   }
-  // pagina e programmi: sempre la versione nuova dal sito (niente copia vecchia del browser), se manca la linea quella salvata
-  var richiesta = new URL(e.request.url).origin === self.location.origin ? new Request(e.request, {cache: 'no-cache'}) : e.request;
-  e.respondWith(fetch(richiesta).then(function(r){
+  // pagina e programmi: prima la versione nuova dal sito; se la linea e' assente o troppo lenta (3 s) la copia salvata.
+  // La richiesta al sito continua comunque e aggiorna la copia per la volta dopo.
+  var stesso = new URL(e.request.url).origin === self.location.origin;
+  if (!stesso) {
+    // richieste esterne (Google, script): come prima, rete e copia solo se manca la linea, senza limite di tempo
+    e.respondWith(fetch(e.request).then(function(r){
+      if (r && r.ok) { var c2 = r.clone(); caches.open(VERSIONE).then(function(c){ c.put(e.request, c2); }); }
+      return r;
+    }).catch(function(){ return caches.match(e.request, {ignoreSearch: true}); }));
+    return;
+  }
+  var richiesta = new Request(e.request, {cache: 'no-cache'});
+  var rete = fetch(richiesta).then(function(r){
     if (r && r.ok) { var copia = r.clone(); caches.open(VERSIONE).then(function(c){ c.put(e.request, copia); }); }
     return r;
-  }).catch(function(){ return caches.match(e.request, {ignoreSearch: true}); }));
+  });
+  e.respondWith(conTempo(rete, ATTESA_RETE).catch(function(){
+    return caches.match(e.request, {ignoreSearch: true}).then(function(c){ return c || rete; });
+  }));
+  e.waitUntil(rete.then(function(){}, function(){}));
 });
