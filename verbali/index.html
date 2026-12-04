@@ -86,6 +86,24 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .visura-campo{margin-top:6px;width:100%}
 h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 .nota{font-size:12px;color:var(--muted);line-height:1.45;margin:14px 2px}
+/* 04/12 v13: piu' usati, modalita' notte, avviso novita' */
+.preferiti{margin:0 0 12px}
+.preferiti .tit{font-size:12px;font-weight:700;color:var(--accent);margin:2px 2px 6px;letter-spacing:.5px}
+.preferiti .voce{border-color:var(--accent);border-width:2px}
+#novita{display:none;background:#fff7d6;border:2px solid #e0b100;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.4;color:#3d3200}
+#novita b{display:block;font-size:15px;margin-bottom:4px}
+#novita button{margin-top:8px;min-height:40px;width:100%}
+.tab.luna{flex:0 0 52px;font-size:20px;padding:0}
+body.notte{--bg:#0f1719;--card:#1a2427;--head:#213034;--ink:#e3ece8;--muted:#9fb3ab;--accent:#4f97ab;--accent2:#24383e;--border:#2f4045;--ok:#5fcf8a;--err:#ff8a8a;--warn:#f0a35c}
+body.notte header{background:#16282e}
+body.notte #cerca,body.notte .barra,body.notte #esito .box,body.notte #foglio .box,body.notte .btn{background:var(--card);color:var(--ink)}
+body.notte .btn{color:#8fd0e0;border-color:var(--accent)}
+body.notte .btn.pieno{background:var(--accent);color:#fff}
+body.notte .campo input[type=text],body.notte .campo textarea{background:#121c1f;color:var(--ink)}
+body.notte .campo input:focus,body.notte .campo textarea:focus{background:#0c1416}
+body.notte .campo input.riempito,body.notte .campo textarea.riempito{background:#16331f;border-color:#3f9c5f}
+body.notte #novita{background:#3a3210;color:#f5e7a8;border-color:#a08000}
+body.notte .voce .num{color:#fff}
 </style>
 </head>
 <body>
@@ -98,15 +116,18 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 </header>
 
 <div class="wrap" id="vistaHome">
+  <div id="novita"></div>
   <div class="tabs">
     <button class="tab on" id="tabModuli" onclick="mostraTab('moduli')">📋 Moduli</button>
     <button class="tab" id="tabFatti" onclick="mostraTab('fatti')">🗂 Verbali fatti</button>
+    <button class="tab luna" id="tastoNotte" onclick="cambiaNotte()" title="Modalità notte">🌙</button>
   </div>
   <div id="pannelloModuli">
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 12 · 04/12 · apertura più veloce, aggiornamenti leggeri</div>
+    <div class="stato" style="margin-top:-4px">Versione 13 · 04/12 · più usati in cima, modalità notte 🌙</div>
+    <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
   </div>
   <div id="pannelloFatti" style="display:none">
@@ -223,9 +244,46 @@ function disegnaElenco(){
     var etich = (parole.length || gruppoScelto === 'tutti') ? '<span class="gr">' + nomeGruppo(g).ic + ' ' + esc(nomeGruppo(g).t) + '</span>' : '';
     h += '<button class="voce" onclick="apriModulo(' + m.id + ')"><b><span class="num">' + esc(m.num) + '</span>' + esc(m.nome) + etich + '</b><small>' + esc(m.cerca || m.titolo) + '</small></button>';
   }
+  disegnaPreferiti(parole.length > 0);
   var testa = parole.length ? '<div class="stato">🔎 Ricerca in tutti i gruppi: ' + n + ' trovati</div>' : '';
   $('elenco').innerHTML = testa + (h || '<div class="vuoto">Nessun modulo trovato</div>');
 }
+// 04/12 v13: i moduli che il collega usa di piu' (contati solo su questo telefono)
+function contaUso(id){
+  var u = leggiLS('uso_moduli', {}), k = String(id);
+  u[k] = {n: ((u[k] && u[k].n) || 0) + 1, t: Date.now()};
+  scriviLS('uso_moduli', u);
+}
+function disegnaPreferiti(nascondi){
+  var box = $('preferiti'); if (!box) return;
+  var u = leggiLS('uso_moduli', {});
+  var ids = Object.keys(u).filter(function(k){ return MODULI[k]; })
+    .sort(function(a, b){ return (u[b].n - u[a].n) || (u[b].t - u[a].t); }).slice(0, 5);
+  if (nascondi || !ids.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="tit">⭐ I TUOI PIÙ USATI</div>' + ids.map(function(k){
+    var m = MODULI[k];
+    return '<button class="voce" onclick="apriModulo(' + m.id + ')"><b><span class="num">' + esc(m.num) + '</span>' + esc(m.nome) + '</b><small>' + esc(m.cerca || m.titolo) + '</small></button>';
+  }).join('');
+}
+// 04/12 v13: modalita' notte (si ricorda la scelta)
+function applicaNotte(on){
+  document.body.classList.toggle('notte', !!on);
+  var t = $('tastoNotte'); if (t) t.textContent = on ? '☀️' : '🌙';
+  var mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = on ? '#16282e' : '#2b5c6b';
+}
+function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
+applicaNotte(leggiLS('notte', false));
+// 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
+var VERSIONE_APP = 13;
+var NOVITA = ['⭐ In cima trovi i moduli che usi di più', '🌙 Tasto luna in alto: schermo scuro per la notte', '⚡ Si apre più veloce anche con poca linea'];
+(function(){
+  var vista = leggiLS('versione_vista', 0);
+  if (vista >= VERSIONE_APP) return;
+  var box = $('novita'); if (!box) return;
+  box.innerHTML = '<b>🆕 App aggiornata (versione ' + VERSIONE_APP + ')</b>' + NOVITA.join('<br>') + '<button class="btn" onclick="chiudiNovita()">Ho capito</button>';
+  box.style.display = 'block';
+})();
+function chiudiNovita(){ scriviLS('versione_vista', VERSIONE_APP); $('novita').style.display = 'none'; }
 function mostraTab(t){
   $('tabModuli').className = 'tab' + (t === 'moduli' ? ' on' : '');
   $('tabFatti').className = 'tab' + (t === 'fatti' ? ' on' : '');
@@ -243,6 +301,7 @@ function valorePredefinito(v){
 }
 function apriModulo(id, datiSalvati){
   var m = MODULI[id]; modCorrente = m;
+  contaUso(id);
   m.cartellaKey = m.num + ' - ' + m.nome;
   var bozza = datiSalvati || leggiLS('bozza_' + id, null);
   var memoria = leggiMemoria();
