@@ -624,6 +624,13 @@ let agenti = (function(){
   }
   return DEFAULT_AGENTI.slice();
 })();
+// 05/12/2026: agenti esclusi dalle liste da una certa data (es. pensione)
+var AGENTI_ESCLUSI = {'CAMBIATI':'2027-01-01'};
+function agentiAttivi(arr){
+  var oggi=new Date(); oggi=oggi.getFullYear()+'-'+('0'+(oggi.getMonth()+1)).slice(-2)+'-'+('0'+oggi.getDate()).slice(-2);
+  return (arr||[]).filter(function(n){ var d=AGENTI_ESCLUSI[String(n).trim().toUpperCase()]; return !(d && oggi>=d); });
+}
+agenti = agentiAttivi(agenti);
 function salvaAgentiServizio() { localStorage.setItem('servizio_agenti_v1', JSON.stringify(agenti)); }
 
 var DEFAULT_PIN_MAP = {}; // PIN tolti dal codice pubblico 15/11/2026: arrivano dal foglio dopo il login

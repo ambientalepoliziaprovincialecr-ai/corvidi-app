@@ -1012,6 +1012,13 @@ var PWD = null; // password tolta 15/11/2026
 var AGENTI_DEFAULT = ['ARISI','BANDERA','BORRINI','CAMBIATI','CHIODA','COLLA','FUSARI','GUARNERI','PERSONALE VOLONTARIO','PREANI','RIZZI','ROLLO','TRENTAROSSI','VIVIANI'];
 var _agentiSaved = localStorage.getItem('selvatici_agenti');
 var agenti = _agentiSaved ? JSON.parse(_agentiSaved) : AGENTI_DEFAULT.slice();
+// 05/12/2026: agenti esclusi dalle liste da una certa data (es. pensione)
+var AGENTI_ESCLUSI = {'CAMBIATI':'2027-01-01'};
+function agentiAttivi(arr){
+  var oggi=new Date(); oggi=oggi.getFullYear()+'-'+('0'+(oggi.getMonth()+1)).slice(-2)+'-'+('0'+oggi.getDate()).slice(-2);
+  return (arr||[]).filter(function(n){ var d=AGENTI_ESCLUSI[String(n).trim().toUpperCase()]; return !(d && oggi>=d); });
+}
+agenti = agentiAttivi(agenti);
 var zooSel = [];
 var crasSel = [];
 var storicoTab = 'cras';
@@ -1290,7 +1297,7 @@ async function syncPinMapDaSheet() {
       }).filter(function(n){ return n && n.trim(); });
       nomi = nomi.filter(function(n,i){ return nomi.indexOf(n)===i; });
       nomi.sort();
-      agenti = nomi;
+      agenti = agentiAttivi(nomi);
       if (utenteLoggato) {
         var pinValido = Object.keys(PIN_MAP).some(function(p){
           var v = PIN_MAP[p];
