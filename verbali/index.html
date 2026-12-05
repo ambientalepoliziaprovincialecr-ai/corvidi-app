@@ -67,7 +67,7 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 #esito{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px}
 #esito .box{background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%}
 #esito h3{font-size:18px;margin-bottom:6px}
-#esito p{font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.45}
+#esito p{font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.45;white-space:pre-line}
 #esito .btn{width:100%;margin-bottom:8px}
 .fatto{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .fatto b{font-size:15px}
@@ -152,7 +152,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 15 · 05/12 · Prontuario CdS + Sospensione breve 📕</div>
+    <div class="stato" style="margin-top:-4px">Versione 16 · 05/12 · testo lungo adattato al foglio 📏</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -171,7 +171,7 @@ body.notte .voce .num{color:#fff}
   <div class="stato" id="statoModulo"></div>
   <input type="file" id="filePdf" accept="application/pdf,.pdf" multiple style="display:none" onchange="caricaVisure(this.files)">
   <div id="modulo"></div>
-  <p class="nota">Dopo "Crea verbale" il documento si apre con Collabora Office: da lì Stampa (HP OfficeJet 200) o Esporta PDF. Se il testo è lungo, controlla in anteprima che stia nella pagina.</p>
+  <p class="nota">Dopo "Crea verbale" il documento si apre con Collabora Office: da lì Stampa (HP OfficeJet 200) o Esporta PDF. Se il testo è lungo l’app riduce da sola margini e carattere per farlo stare nel foglio (come "Adatta pagina" sul PC): controlla comunque l’anteprima.</p>
 </div>
 <div class="barra" id="barraModulo" style="display:none">
   <button class="btn" onclick="svuota()">🧹 Svuota</button>
@@ -352,8 +352,8 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 15;
-var NOVITA = ['📕 SOSPENSIONE BREVE della patente (art. 218-ter): specchietto generale in cima e un PDF per ogni articolo: scrivi 172 o cinture, 173 o cellulare… Lo trovi anche dentro i moduli', '📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
+var VERSIONE_APP = 16;
+var NOVITA = ['📏 TESTO LUNGO: se la descrizione è lunga l’app riduce da sola margini e carattere perché il verbale stia nel foglio (come “Adatta pagina” sul PC). Se è troppo lunga anche così, te lo dice', '📕 SOSPENSIONE BREVE della patente (art. 218-ter): specchietto generale in cima e un PDF per ogni articolo: scrivi 172 o cinture, 173 o cellulare… Lo trovi anche dentro i moduli', '📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -720,14 +720,57 @@ function compilaContent(xml, dati){
 function compilaSettings(st){
   return st.replace(/(config:name="(ProtectForm|LoadReadonly)" config:type="boolean">)true</g, '$1false<');
 }
-function creaOdt(modulo, dati){
+// 05/12 v15: il testo deve stare nel foglio, come "Adatta pagina" sul PC (AdattaPagina.ps1).
+// Sul telefono non si possono contare le pagine: per ogni modulo moduli.json ha "adatta" = quanti caratteri
+// di testo lungo (caselle a piu' righe) ci stanno a ogni passo, misurati sul PC con LibreOffice.
+// Passi: 0 = modello com'e', poi margini piccoli + caratteri al 100/94/88/82/76/70%.
+var ADATTA_F = [null, 1, 0.94, 0.88, 0.82, 0.76, 0.70];
+function adattaXml(xml, f){
+  function scala(re, min){ xml = xml.replace(re, function(t, a, v, b){ var x = parseFloat(v) * f; if (x < min) x = min; return a + (+x.toFixed(3)) + b; }); }
+  if (f < 1) {
+    scala(/((?:fo:font-size|style:font-size-asian|style:font-size-complex)=")([0-9.]+)(pt")/g, 6);
+    scala(/((?:fo:margin-top|fo:margin-bottom|style:min-row-height|style:line-height-at-least)=")([0-9.]+)(cm")/g, 0);
+    scala(/(fo:line-height=")([0-9.]+)(cm")/g, 0.2);
+  }
+  xml = xml.replace(/fo:line-height="1[0-9][0-9]%"/g, 'fo:line-height="100%"');
+  xml = xml.replace(/<style:page-layout-properties [^>]*>/g, function(t){
+    t = t.replace(/(fo:margin-(?:top|bottom)=")([0-9.]+)(cm")/g, function(x, a, v, b){ return a + (+Math.min(parseFloat(v), 0.8).toFixed(3)) + b; });
+    return t.replace(/(fo:margin-(?:left|right)=")([0-9.]+)(cm")/g, function(x, a, v, b){ return a + (+Math.min(parseFloat(v), 1.5).toFixed(3)) + b; });
+  });
+  return xml;
+}
+function testoLungo(modulo, dati){
+  var n = 0;
+  for (var i = 0; i < modulo.campi.length; i++) { var c = modulo.campi[i]; if (c.Multiline && typeof dati[c.Name] === 'string') { var t = dati[c.Name].trim(); n += t.length + (t.split('\n').length - 1) * 50; } }
+  return n;
+}
+function passoAdatta(modulo, dati){
+  var cap = modulo.adatta; if (!cap || !cap.length) return 0;
+  var n = testoLungo(modulo, dati);
+  for (var i = 0; i < cap.length; i++) if (n <= cap[i]) return i;
+  return ADATTA_F.length - 1;
+}
+// messaggio per il collega: testo rimpicciolito o troppo lungo anche al minimo
+function avvisoAdatta(m, dati){
+  var cap = m.adatta; if (!cap || !cap.length) return '';
+  var p = passoAdatta(m, dati), n = testoLungo(m, dati);
+  if (n > cap[cap.length - 1]) return '\n\n⚠️ Testo MOLTO lungo: anche col carattere più piccolo potrebbe finire su un altro foglio. Controlla l’anteprima o accorcia il testo.';
+  if (p >= 2) return '\n\n📏 Testo lungo: per farlo stare nel foglio ho ridotto margini e carattere (' + Math.round(ADATTA_F[p] * 100) + '%).';
+  if (p === 1) return '\n\n📏 Testo lungo: per farlo stare nel foglio ho ridotto i margini.';
+  return '';
+}
+function creaOdt(modulo, dati, passo){
+  if (passo == null) passo = passoAdatta(modulo, dati);
+  var fa = ADATTA_F[passo] || null;
   var f = null;
   for (var k = 0; k < ZIP_MODELLI.length && !f; k++) f = ZIP_MODELLI[k].file(modulo.file);
   if (!f) return Promise.reject(new Error('modello mancante ' + modulo.file));
   return f.async('arraybuffer').then(function(buf){ return JSZip.loadAsync(buf); })
   .then(function(z){
-    return Promise.all([z.file('content.xml').async('string'), z.file('settings.xml') ? z.file('settings.xml').async('string') : null]).then(function(r){
-      z.file('content.xml', compilaContent(r[0], dati));
+    return Promise.all([z.file('content.xml').async('string'), z.file('settings.xml') ? z.file('settings.xml').async('string') : null, (fa && z.file('styles.xml')) ? z.file('styles.xml').async('string') : null]).then(function(r){
+      var c = compilaContent(r[0], dati);
+      if (fa) { c = adattaXml(c, fa); if (r[2] != null) z.file('styles.xml', adattaXml(r[2], fa)); }
+      z.file('content.xml', c);
       if (r[1] != null) z.file('settings.xml', compilaSettings(r[1]));
       var mt = z.file('mimetype');
       if (mt) return mt.async('string').then(function(s){ z.file('mimetype', s, {compression: 'STORE'}); return z; });
@@ -758,7 +801,7 @@ function creaVerbale(){
     try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
     appenaCreato = JSON.stringify(dati);
     scriviLS('targa_rapida', '');   // veicolo finito: la casella in alto riparte vuota per il prossimo   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
-    $('esitoTesto').textContent = nome + ' — tocca "Apri / Stampa" e scegli Collabora Office.';
+    $('esitoTesto').textContent = nome + ' — tocca "Apri / Stampa" e scegli Collabora Office.' + avvisoAdatta(m, dati);
     $('esito').style.display = 'flex';
   }).catch(function(e){ alert('Errore nella creazione: ' + e.message); })
   .then(function(){ $('btnCrea').disabled = false; $('btnCrea').textContent = '📄 Crea verbale'; });
