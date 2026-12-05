@@ -152,7 +152,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 15 · 05/12 · PDF guide + Prontuario CdS 📕</div>
+    <div class="stato" style="margin-top:-4px">Versione 15 · 05/12 · Prontuario CdS + Sospensione breve 📕</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -166,6 +166,7 @@ body.notte .voce .num{color:#fff}
 <div class="wrap" id="vistaModulo" style="display:none">
   <button class="btn piccolo indietro" onclick="tornaHome()">← Elenco moduli</button>
   <div class="titolo-mod" id="titoloModulo"></div>
+  <div id="sbModulo"></div>
   <div class="strumenti" id="strumenti"></div>
   <div class="stato" id="statoModulo"></div>
   <input type="file" id="filePdf" accept="application/pdf,.pdf" multiple style="display:none" onchange="caricaVisure(this.files)">
@@ -271,7 +272,29 @@ var GUIDE = {
         {f: 'guida_sequestro.png', t: '📄 GUIDA: sequestro del veicolo (art. 213)', s: 'Cosa faccio sul posto, custode, depositeria, sanzioni e cosa mandare dall’ufficio'}]
 };
 // 05/12 v15: documenti sempre in vista sopra l'elenco (tutti i gruppi)
-var DOCUMENTI = [{pdf: 'doc/prontuario_cds_2026.pdf', t: '📕 PRONTUARIO Codice della Strada 2026', s: 'Testo del codice aggiornato a gennaio 2026 (Locatelli) · cerca una parola o un articolo dentro il PDF'}];
+var DOCUMENTI = [{pdf: 'doc/sb/sospensione_breve_tutte.pdf', t: '📕 SOSPENSIONE BREVE patente (art. 218-ter) – specchietto', s: 'Le 17 violazioni con ritiro patente sotto i 20 punti: giorni, incidente, recidiva, cosa fare · cerca anche 172, 173, cinture, cellulare...'},
+  {pdf: 'doc/prontuario_cds_2026.pdf', t: '📕 PRONTUARIO Codice della Strada 2026', s: 'Testo del codice aggiornato a gennaio 2026 (Locatelli) · cerca una parola o un articolo dentro il PDF'}];
+// 05/12 v15: specchietti sospensione breve per articolo (si trovano cercando il numero o la parola, e dentro i moduli)
+var SB = [{"id": "6", "t": "Art. 6 – Ordinanze fuori dai centri abitati", "b": "Senso vietato / divieto di sorpasso fuori centro abitato", "k": ["6", "senso vietato", "sorpasso"], "m": ["06"]}, {"id": "143", "t": "Art. 143 – Contromano", "b": "Circolare contromano", "k": ["143", "contromano"], "m": ["149"]}, {"id": "145", "t": "Art. 145 – Precedenza", "b": "Mancata precedenza (anche STOP)", "k": ["145", "precedenza", "stop"], "m": ["154"]}, {"id": "146", "t": "Art. 146 – Semaforo rosso", "b": "Passa col rosso o contro l’agente", "k": ["146", "semaforo", "rosso"], "m": ["44"]}, {"id": "147", "t": "Art. 147 – Passaggi a livello", "b": "Passaggio a livello", "k": ["147", "passaggio a livello", "passaggi a livello"], "m": []}, {"id": "148", "t": "Art. 148 – Sorpasso", "b": "Sorpasso irregolare / bici a meno di 1,5 m", "k": ["148", "sorpasso", "velocipede", "ciclista"], "m": ["156", "157"]}, {"id": "149", "t": "Art. 149 – Distanza di sicurezza", "b": "Tamponamento con danni gravi (revisione)", "k": ["149", "distanza", "tamponamento"], "m": ["159"]}, {"id": "154", "t": "Art. 154 – Manovre (inversione, svolta, cambio corsia)", "b": "Inversione a U vietata / manovra senza precauzioni", "k": ["154", "inversione", "svolta", "manovra", "retromarcia"], "m": ["162"]}, {"id": "171", "t": "Art. 171 – Casco", "b": "Senza casco (ciclomotore / moto)", "k": ["171", "casco"], "m": ["183"]}, {"id": "172", "t": "Art. 172 – Cinture e seggiolini", "b": "Cinture di sicurezza / seggiolino bambini", "k": ["172", "cintur", "seggiolin", "ritenuta"], "m": ["185", "186", "187", "251"]}, {"id": "173", "t": "Art. 173 – Cellulare alla guida", "b": "Cellulare, smartphone, tablet alla guida", "k": ["173", "cellular", "telefon", "smartphone", "tablet"], "m": ["189", "190"]}, {"id": "174", "t": "Art. 174 – Tempi di guida e riposo (camion, bus)", "b": "Tempi di guida / riposo oltre il 20%", "k": ["174", "tempi di guida", "riposo", "cronotachigrafo"], "m": ["193", "194"]}, {"id": "176", "t": "Art. 176 – Autostrade e strade extraurbane principali", "b": "Autostrada: retromarcia, immissione, sosta, luci, triangolo", "k": ["176", "autostrad", "retromarcia", "corsia di accelerazione"], "m": ["203", "204"]}, {"id": "186-bis", "t": "Art. 186-bis – Alcol neopatentati / under 21 / professionali", "b": "Alcol tra 0 e 0,5 g/l (tasso zero)", "k": ["186", "186-bis", "186bis", "alcol", "neopatentat"], "m": ["221"]}, {"id": "191", "t": "Art. 191 – Pedoni", "b": "Non dà la precedenza ai pedoni", "k": ["191", "pedon", "strisce"], "m": ["228"]}];
+function sbVoce(a){ return vocePdf({pdf: 'doc/sb/sospensione_breve_art' + a.id + '.pdf', t: '📕 Sospensione breve: ' + a.t, s: a.b + ' · ritiro patente se ha meno di 20 punti, recidiva, cosa fare'}); }
+function sbCerca(q, parole){
+  var h = '';
+  for (var i = 0; i < SB.length; i++) {
+    var a = SB[i], ok = false;
+    for (var j = 0; j < a.k.length && !ok; j++) {
+      var k = norm(a.k[j]);
+      if (/^[0-9]/.test(k)) { for (var p = 0; p < parole.length; p++) if (parole[p] === k || parole[p] === k.replace('-', '')) ok = true; }
+      else if (q.indexOf(k) >= 0) ok = true;
+    }
+    if (!ok && /sospension|ritiro|218/.test(q) && /breve|patente|ter/.test(q)) ok = true;
+    if (ok) h += sbVoce(a);
+  }
+  return h;
+}
+function sbPerModulo(num){
+  for (var i = 0; i < SB.length; i++) if (SB[i].m.indexOf(num) >= 0) return sbVoce(SB[i]);
+  return '';
+}
 function vocePdf(d){ return '<button class="voce doc" data-pdf="' + esc(d.pdf) + '" data-t="' + esc(d.t.replace(/^📕\s*(PDF:\s*)?/, '')) + '" onclick="apriPdf(this.dataset.pdf, this.dataset.t)"><b>' + esc(d.t) + '</b><small>' + esc(d.s) + '</small></button>'; }
 function disegnaDocumenti(nascondi){
   var box = $('documenti'); if (!box) return;
@@ -300,7 +323,7 @@ function disegnaElenco(){
   disegnaPreferiti(parole.length > 0);
   disegnaDocumenti(parole.length > 0);
   var testa = parole.length ? '<div class="stato">🔎 Ricerca in tutti i gruppi: ' + n + ' trovati</div>' : '';
-  var guide = parole.length ? '' : htmlGuide(gruppoScelto);
+  var guide = parole.length ? sbCerca(q, parole.map(function(x){ return x.replace(/^art(icolo)?\.?$/, ''); })) : htmlGuide(gruppoScelto);
   $('elenco').innerHTML = testa + guide + (h || '<div class="vuoto">Nessun modulo trovato</div>');
 }
 // 04/12 v13: i moduli che il collega usa di piu' (contati solo su questo telefono)
@@ -330,7 +353,7 @@ function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scr
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
 var VERSIONE_APP = 15;
-var NOVITA = ['📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
+var NOVITA = ['📕 SOSPENSIONE BREVE della patente (art. 218-ter): specchietto generale in cima e un PDF per ogni articolo: scrivi 172 o cinture, 173 o cellulare… Lo trovi anche dentro i moduli', '📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -363,6 +386,7 @@ function apriModulo(id, datiSalvati){
   traccePortale = {};
   $('testata').textContent = m.num + ' · ' + m.nome;
   $('titoloModulo').textContent = m.titolo;
+  $('sbModulo').innerHTML = sbPerModulo(m.num);
   var h = '', sezione = null, destCopia = {}, srcCopia = {};
   for (var k in m.copiaProprietario) { destCopia[m.copiaProprietario[k]] = 1; srcCopia[k] = 1; }
   for (var i = 0; i < m.campi.length; i++) {
@@ -556,7 +580,7 @@ function tornaHome(daHistory){
   $('vistaHome').style.display = 'block';
   if (!daHistory) { try { history.back(); } catch(e){} }
 }
-window.addEventListener('popstate', function(){ if (LT.aperto) { chiudiLettore(true); return; } if (modCorrente) tornaHome(true); });
+window.addEventListener('popstate', function(){ if (LT.chiudendo) { LT.chiudendo = false; return; } if (LT.aperto) { chiudiLettore(true); return; } if (modCorrente) tornaHome(true); });
 // 05/12 v15: lettore PDF (pdf.js gia' nell'app): pagine disegnate solo quando si vedono, ricerca nel testo, zoom
 var LT = {aperto: false, pdf: null, url: '', zoom: 0, testi: null, oss: null, gen: 0};
 var LT_ZOOM = [1, 1.5, 2, 3];
@@ -669,7 +693,7 @@ function chiudiLettore(daIndietro){
   LT.aperto = false; LT.gen++; LT.pdf = null; LT.testi = null;
   if (LT.oss) { LT.oss.disconnect(); LT.oss = null; }
   $('ltPagine').innerHTML = ''; $('lettore').style.display = 'none'; document.body.style.overflow = '';
-  if (!daIndietro) { try { history.back(); } catch(e){} }
+  if (!daIndietro) { LT.chiudendo = true; try { history.back(); } catch(e){ LT.chiudendo = false; } }
 }
 
 // ── CREAZIONE DEL DOCUMENTO (come VerbaleCore.ps1 sul PC) ─────
