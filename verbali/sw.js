@@ -1,9 +1,12 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v14';
+var VERSIONE = 'verbali-v15';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
+// 05/12 v15: documenti PDF (guide + prontuario 4 MB) in una cache a parte: cambiare DOC solo se cambiano i PDF
+var DOC = 'verbalidoc-1';
+var DOCS = ['./doc/guida_monopattini.pdf', './doc/guida_sequestro.pdf', './doc/prontuario_cds_2026.pdf'];
 var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
 var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
 
@@ -12,6 +15,12 @@ self.addEventListener('install', function(e){
     caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }),
     // i modelli: se ci sono gia' non si toccano; al primo passaggio dalla v11b si copiano dalla cache vecchia 'verbali-...'
     // (stessi file); se cambia MODELLI si riscaricano dal sito
+    // i PDF: se il download non riesce l'app si installa lo stesso, si prendono alla prima apertura
+    caches.open(DOC).then(function(d){
+      return Promise.all(DOCS.map(function(u){
+        return d.match(u).then(function(gia){ return gia || d.add(new Request(u, {cache: 'reload'})); }).catch(function(){});
+      }));
+    }),
     caches.open(MODELLI).then(function(m){
       return caches.keys().then(function(nomi){
         var vecchie = nomi.filter(function(n){ return n.indexOf('verbali-') === 0; });
@@ -31,7 +40,7 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(k){
     return Promise.all(k.filter(function(n){
-      return (n.indexOf('verbali-') === 0 && n !== VERSIONE) || (n.indexOf('verbalimodelli-') === 0 && n !== MODELLI);
+      return (n.indexOf('verbali-') === 0 && n !== VERSIONE) || (n.indexOf('verbalimodelli-') === 0 && n !== MODELLI) || (n.indexOf('verbalidoc-') === 0 && n !== DOC);
     }).map(function(n){ return caches.delete(n); }));
   }).then(function(){ return self.clients.claim(); }));
 });
@@ -66,6 +75,14 @@ self.addEventListener('fetch', function(e){
         return r || caches.match(e.request, {ignoreSearch: true}).then(function(v){
           return v || fetch(e.request).then(function(n){ if (n && n.ok) m.put(e.request, n.clone()); return n; });
         });
+      });
+    }));
+    return;
+  }
+  if (/\/doc\/[^\/]+\.pdf/.test(e.request.url)) {
+    e.respondWith(caches.open(DOC).then(function(d){
+      return d.match(e.request, {ignoreSearch: true}).then(function(r){
+        return r || fetch(e.request).then(function(n){ if (n && n.ok) d.put(e.request, n.clone()); return n; });
       });
     }));
     return;

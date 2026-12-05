@@ -99,6 +99,28 @@ h4.sotto{font-size:14px;color:var(--accent);margin:12px 0 6px}
 body.notte{--bg:#0f1719;--card:#1a2427;--head:#213034;--ink:#e3ece8;--muted:#9fb3ab;--accent:#4f97ab;--accent2:#24383e;--border:#2f4045;--ok:#5fcf8a;--err:#ff8a8a;--warn:#f0a35c}
 body.notte header{background:#16282e}
 body.notte .voce.guida{background:#3a3214;border-color:#8a7420}
+/* 05/12 v15: lettore PDF dentro l'app */
+.voce.doc{background:#fde8e8;border-color:#d64545}
+.voce.doc b{color:#8a1c1c}
+body.notte .voce.doc{background:#3a1818;border-color:#9a3a3a}
+body.notte .voce.doc b{color:#ffb4b4}
+#lettore{display:none;position:fixed;inset:0;z-index:70;background:#525659;flex-direction:column}
+#lettore .lt-testa{display:flex;align-items:center;gap:6px;background:var(--accent);color:#fff;padding:8px 8px calc(8px);padding-top:calc(8px + env(safe-area-inset-top))}
+#lettore .lt-testa b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lettore .lt-testa button,#lettore .lt-testa a{min-width:42px;height:40px;border:1px solid #fff;border-radius:8px;background:transparent;color:#fff;font-size:18px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 8px}
+#lettore .lt-cerca{display:flex;gap:6px;padding:6px 8px;background:#eef1f0}
+#lettore .lt-cerca input{flex:1;min-width:0;height:42px;border:2px solid var(--accent);border-radius:9px;padding:0 10px;font-size:16px}
+#lettore .lt-cerca input.pag{flex:0 0 72px;text-align:center}
+#lettore .lt-cerca button{height:42px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:700;padding:0 10px}
+#ltRisultati{max-height:40vh;overflow:auto;background:#fff;display:none}
+#ltRisultati button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #ddd;background:#fff;padding:8px 10px;font-size:13px;color:#222}
+#ltRisultati button b{color:var(--accent)}
+#ltRisultati mark{background:#ffe066}
+#ltStato{font-size:12px;color:#fff;background:#333;padding:3px 10px;min-height:20px}
+#ltPagine{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0}
+#ltPagine .lt-pag{position:relative;background:#fff;margin:0 auto 8px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#ltPagine .lt-pag canvas{display:block;width:100%;height:100%}
+#ltPagine .lt-pag i{position:absolute;right:4px;bottom:2px;font-size:10px;color:#888;font-style:normal}
 body.notte .voce.guida b{color:#f3d36b}
 body.notte #cerca,body.notte .barra,body.notte #esito .box,body.notte #foglio .box,body.notte .btn{background:var(--card);color:var(--ink)}
 body.notte .btn{color:#8fd0e0;border-color:var(--accent)}
@@ -130,7 +152,8 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 14 · 05/12 · guide Monopattini e Sequestro 📄</div>
+    <div class="stato" style="margin-top:-4px">Versione 15 · 05/12 · PDF guide + Prontuario CdS 📕</div>
+    <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
   </div>
@@ -167,6 +190,13 @@ body.notte .voce .num{color:#fff}
   <div id="foglioCorpo"></div>
 </div></div>
 <div id="datalists"></div>
+<div id="lettore">
+  <div class="lt-testa"><button onclick="chiudiLettore()" aria-label="Chiudi">✕</button><b id="ltTitolo"></b><button onclick="zoomLettore(-1)" aria-label="Rimpicciolisci">−</button><button onclick="zoomLettore(1)" aria-label="Ingrandisci">+</button><a id="ltScarica" href="#" download aria-label="Scarica il PDF">⬇️</a></div>
+  <div class="lt-cerca"><input id="ltCerca" type="search" placeholder="Cerca nel PDF (es. casco, 186)" onkeydown="if(event.key==='Enter')cercaLettore()"><button onclick="cercaLettore()">🔎</button><input id="ltPag" class="pag" type="number" min="1" placeholder="pag." onkeydown="if(event.key==='Enter')vaiPagina(this.value)" onchange="vaiPagina(this.value)"></div>
+  <div id="ltRisultati"></div>
+  <div id="ltStato"></div>
+  <div id="ltPagine"></div>
+</div>
 
 <script src="jszip.min.js"></script>
 <script src="pdf.min.js"></script>
@@ -235,12 +265,21 @@ function disegnaGruppi(){
 }
 // 05/12 v14: guide in cima al gruppo (immagini, si ingrandiscono con due dita)
 var GUIDE = {
-  mono: [{f: 'guida_monopattini.png', t: '📄 GUIDA: cosa controllo sul monopattino', s: 'Elenco dei controlli in ordine, con numero del modulo e importi · come leggo i watt'}],
-  seq: [{f: 'guida_sequestro.png', t: '📄 GUIDA: sequestro del veicolo (art. 213)', s: 'Cosa faccio sul posto, custode, depositeria, sanzioni e cosa mandare dall’ufficio'}]
+  mono: [{pdf: 'doc/guida_monopattini.pdf', t: '📕 PDF: Monopattini – controlli da fare', s: 'Il documento PDF completo della procedura (si apre qui dentro, anche senza linea)'},
+         {f: 'guida_monopattini.png', t: '📄 GUIDA: cosa controllo sul monopattino', s: 'Elenco dei controlli in ordine, con numero del modulo e importi · come leggo i watt'}],
+  seq: [{pdf: 'doc/guida_sequestro.pdf', t: '📕 PDF: Sequestro – procedura e sanzioni', s: 'Il documento PDF completo della procedura (si apre qui dentro, anche senza linea)'},
+        {f: 'guida_sequestro.png', t: '📄 GUIDA: sequestro del veicolo (art. 213)', s: 'Cosa faccio sul posto, custode, depositeria, sanzioni e cosa mandare dall’ufficio'}]
 };
+// 05/12 v15: documenti sempre in vista sopra l'elenco (tutti i gruppi)
+var DOCUMENTI = [{pdf: 'doc/prontuario_cds_2026.pdf', t: '📕 PRONTUARIO Codice della Strada 2026', s: 'Testo del codice aggiornato a gennaio 2026 (Locatelli) · cerca una parola o un articolo dentro il PDF'}];
+function vocePdf(d){ return '<button class="voce doc" data-pdf="' + esc(d.pdf) + '" data-t="' + esc(d.t.replace(/^📕\s*(PDF:\s*)?/, '')) + '" onclick="apriPdf(this.dataset.pdf, this.dataset.t)"><b>' + esc(d.t) + '</b><small>' + esc(d.s) + '</small></button>'; }
+function disegnaDocumenti(nascondi){
+  var box = $('documenti'); if (!box) return;
+  box.innerHTML = nascondi ? '' : DOCUMENTI.map(vocePdf).join('');
+}
 function htmlGuide(k){
   var L = GUIDE[k] || [], h = '';
-  for (var i = 0; i < L.length; i++) h += '<a class="voce guida" href="' + L[i].f + '" target="_blank" rel="noopener"><b>' + esc(L[i].t) + '</b><small>' + esc(L[i].s) + '</small></a>';
+  for (var i = 0; i < L.length; i++) h += L[i].pdf ? vocePdf(L[i]) : '<a class="voce guida" href="' + L[i].f + '" target="_blank" rel="noopener"><b>' + esc(L[i].t) + '</b><small>' + esc(L[i].s) + '</small></a>';
   return h;
 }
 function disegnaElenco(){
@@ -259,6 +298,7 @@ function disegnaElenco(){
     h += '<button class="voce" onclick="apriModulo(' + m.id + ')"><b><span class="num">' + esc(m.num) + '</span>' + esc(m.nome) + etich + '</b><small>' + esc(m.cerca || m.titolo) + '</small></button>';
   }
   disegnaPreferiti(parole.length > 0);
+  disegnaDocumenti(parole.length > 0);
   var testa = parole.length ? '<div class="stato">🔎 Ricerca in tutti i gruppi: ' + n + ' trovati</div>' : '';
   var guide = parole.length ? '' : htmlGuide(gruppoScelto);
   $('elenco').innerHTML = testa + guide + (h || '<div class="vuoto">Nessun modulo trovato</div>');
@@ -289,8 +329,8 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 14;
-var NOVITA = ['🛴 Nel gruppo Monopattini in cima c’è la GUIDA dei controlli', '🔒 Nel gruppo Sequestri c’è la GUIDA del sequestro (art. 213)', '🔍 Le guide si ingrandiscono con due dita'];
+var VERSIONE_APP = 15;
+var NOVITA = ['📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -516,7 +556,121 @@ function tornaHome(daHistory){
   $('vistaHome').style.display = 'block';
   if (!daHistory) { try { history.back(); } catch(e){} }
 }
-window.addEventListener('popstate', function(){ if (modCorrente) tornaHome(true); });
+window.addEventListener('popstate', function(){ if (LT.aperto) { chiudiLettore(true); return; } if (modCorrente) tornaHome(true); });
+// 05/12 v15: lettore PDF (pdf.js gia' nell'app): pagine disegnate solo quando si vedono, ricerca nel testo, zoom
+var LT = {aperto: false, pdf: null, url: '', zoom: 0, testi: null, oss: null, gen: 0};
+var LT_ZOOM = [1, 1.5, 2, 3];
+function ltStato(t){ $('ltStato').textContent = t || ''; }
+function apriPdf(url, titolo){
+  var box = $('lettore');
+  LT.aperto = true; LT.url = url; LT.testi = null; LT.pdf = null; LT.zoom = 0; LT.gen++;
+  var gen = LT.gen;
+  $('ltTitolo').textContent = titolo || 'Documento';
+  $('ltScarica').href = url; $('ltScarica').setAttribute('download', url.split('/').pop());
+  $('ltCerca').value = ''; $('ltPag').value = ''; $('ltRisultati').style.display = 'none'; $('ltRisultati').innerHTML = '';
+  $('ltPagine').innerHTML = ''; box.style.display = 'flex'; document.body.style.overflow = 'hidden';
+  try { history.pushState({lettore: 1}, ''); } catch(e){}
+  if (!window.pdfjsLib) { ltStato('Lettore PDF non caricato: tocca ⬇️ per scaricare il file'); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+  ltStato('Apro il documento...');
+  fetch(url).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+  .then(function(buf){ return pdfjsLib.getDocument({data: new Uint8Array(buf)}).promise; })
+  .then(function(pdf){
+    if (gen !== LT.gen) return;
+    LT.pdf = pdf;
+    return pdf.getPage(1).then(function(p){
+      var v = p.getViewport({scale: 1});
+      LT.ratio = v.height / v.width;
+      preparaPagine();
+      ltStato(pdf.numPages + ' pagine · ingrandisci con + oppure con due dita');
+    });
+  }).catch(function(err){ if (gen === LT.gen) ltStato('Documento non disponibile (' + err.message + '): serve la linea la prima volta'); });
+}
+function preparaPagine(){
+  var cont = $('ltPagine'), n = LT.pdf.numPages, h = '';
+  var larg = Math.round((cont.clientWidth - 16) * LT_ZOOM[LT.zoom]);
+  for (var i = 1; i <= n; i++) h += '<div class="lt-pag" id="ltp' + i + '" data-n="' + i + '" style="width:' + larg + 'px;height:' + Math.round(larg * LT.ratio) + 'px"><i>' + i + '/' + n + '</i></div>';
+  cont.innerHTML = h;
+  if (LT.oss) LT.oss.disconnect();
+  LT.oss = new IntersectionObserver(function(voci){
+    voci.forEach(function(v){ if (v.isIntersecting) disegnaPagina(v.target); else togliPagina(v.target); });
+  }, {root: cont, rootMargin: '1200px 0px'});
+  var pag = cont.querySelectorAll('.lt-pag');
+  for (var j = 0; j < pag.length; j++) LT.oss.observe(pag[j]);
+}
+function togliPagina(div){ var c = div.querySelector('canvas'); if (c) { c.width = 0; c.height = 0; div.removeChild(c); } div.dataset.fatta = ''; }
+function disegnaPagina(div){
+  if (div.dataset.fatta === '1' || !LT.pdf) return;
+  div.dataset.fatta = '1';
+  var gen = LT.gen, n = +div.dataset.n;
+  LT.pdf.getPage(n).then(function(p){
+    if (gen !== LT.gen || div.dataset.fatta !== '1') return;
+    var v1 = p.getViewport({scale: 1});
+    var px = Math.min(window.devicePixelRatio || 1, 2);
+    var scala = div.clientWidth / v1.width * px;
+    if (v1.width * scala > 3000) scala = 3000 / v1.width;
+    var vp = p.getViewport({scale: scala});
+    var c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    div.insertBefore(c, div.firstChild);
+    return p.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+  }).catch(function(){ div.dataset.fatta = ''; });
+}
+function zoomLettore(d){
+  if (!LT.pdf) return;
+  var cont = $('ltPagine'), prima = cont.scrollTop / Math.max(1, cont.scrollHeight);
+  var z = Math.max(0, Math.min(LT_ZOOM.length - 1, LT.zoom + d)); if (z === LT.zoom) return;
+  LT.zoom = z; preparaPagine();
+  cont.scrollTop = prima * cont.scrollHeight;
+  ltStato('Zoom ' + Math.round(LT_ZOOM[z] * 100) + '%' + (z ? ' · scorri anche di lato' : ''));
+}
+function vaiPagina(n){
+  n = parseInt(n, 10); if (!LT.pdf || !n) return;
+  n = Math.max(1, Math.min(LT.pdf.numPages, n));
+  var d = $('ltp' + n); if (d) $('ltPagine').scrollTop = d.offsetTop - 8;
+}
+function leggiTesti(gen){
+  if (LT.testi) return Promise.resolve(LT.testi);
+  var n = LT.pdf.numPages, testi = [], i = 0;
+  function prossima(){
+    if (gen !== LT.gen) return Promise.reject(new Error('chiuso'));
+    if (i >= n) { LT.testi = testi; return testi; }
+    i++;
+    if (i % 20 === 0) ltStato('Leggo il testo: pagina ' + i + ' di ' + n + '...');
+    return LT.pdf.getPage(i).then(function(p){ return p.getTextContent(); }).then(function(tc){
+      testi.push(tc.items.map(function(it){ return it.str; }).join(' ').replace(/\s+/g, ' '));
+      return prossima();
+    });
+  }
+  return prossima();
+}
+function cercaLettore(){
+  var q = norm($('ltCerca').value).trim(), box = $('ltRisultati');
+  if (!LT.pdf || !q) { box.style.display = 'none'; return; }
+  var gen = LT.gen;
+  ltStato('Cerco...');
+  leggiTesti(gen).then(function(testi){
+    var parole = q.split(/\s+/), ris = [];
+    for (var i = 0; i < testi.length; i++) {
+      var t = norm(testi[i]), ok = true;
+      for (var p = 0; p < parole.length; p++) if (t.indexOf(parole[p]) < 0) { ok = false; break; }
+      if (!ok) continue;
+      var pos = t.indexOf(parole[0]), da = Math.max(0, pos - 50);
+      var pezzo = testi[i].substr(da, 140);
+      var m = pezzo.substr(pos - da, parole[0].length);
+      ris.push('<button onclick="vaiPagina(' + (i + 1) + ');$(\'ltRisultati\').style.display=\'none\'"><b>Pag. ' + (i + 1) + '</b> · ' + (da ? '…' : '') + esc(pezzo.substr(0, pos - da)) + '<mark>' + esc(m) + '</mark>' + esc(pezzo.substr(pos - da + parole[0].length)) + '…</button>');
+    }
+    box.innerHTML = ris.length ? ris.slice(0, 200).join('') : '<button>Nessuna pagina trovata</button>';
+    box.style.display = 'block';
+    ltStato(ris.length + ' pagine trovate' + (ris.length > 200 ? ' (prime 200)' : '') + ' · tocca un risultato');
+  }).catch(function(){});
+}
+function chiudiLettore(daIndietro){
+  if (!LT.aperto) return;
+  LT.aperto = false; LT.gen++; LT.pdf = null; LT.testi = null;
+  if (LT.oss) { LT.oss.disconnect(); LT.oss = null; }
+  $('ltPagine').innerHTML = ''; $('lettore').style.display = 'none'; document.body.style.overflow = '';
+  if (!daIndietro) { try { history.back(); } catch(e){} }
+}
 
 // ── CREAZIONE DEL DOCUMENTO (come VerbaleCore.ps1 sul PC) ─────
 function escXml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
