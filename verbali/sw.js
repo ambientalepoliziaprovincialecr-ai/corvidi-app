@@ -1,10 +1,10 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v13';
+var VERSIONE = 'verbali-v14';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
-var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png'];
+var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
 var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
 
 self.addEventListener('install', function(e){
