@@ -164,7 +164,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 17 · 07/12 · stampa diretta in PDF 🖨</div>
+    <div class="stato" style="margin-top:-4px">Versione 17b · 07/12 · stampa diretta in PDF 🖨</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -741,7 +741,9 @@ function compilaSettings(st){
 // di testo lungo (caselle a piu' righe) ci stanno a ogni passo, misurati sul PC con LibreOffice.
 // Passi: 0 = modello com'e', poi margini piccoli + caratteri al 100/94/88/82/76/70%.
 var ADATTA_F = [null, 1, 0.94, 0.88, 0.82, 0.76, 0.70];
-function adattaXml(xml, f){
+// 07/12 v17b: pdf = true -> margini laterali NON ridotti (Google mette il QR rispetto al bordo del foglio:
+// con 1,5 cm usciva dal riquadro "Modalita' di estinzione" e veniva tagliato; con 2 cm e' giusto)
+function adattaXml(xml, f, pdf){
   function scala(re, min){ xml = xml.replace(re, function(t, a, v, b){ var x = parseFloat(v) * f; if (x < min) x = min; return a + (+x.toFixed(3)) + b; }); }
   if (f < 1) {
     scala(/((?:fo:font-size|style:font-size-asian|style:font-size-complex)=")([0-9.]+)(pt")/g, 6);
@@ -751,6 +753,7 @@ function adattaXml(xml, f){
   xml = xml.replace(/fo:line-height="1[0-9][0-9]%"/g, 'fo:line-height="100%"');
   xml = xml.replace(/<style:page-layout-properties [^>]*>/g, function(t){
     t = t.replace(/(fo:margin-(?:top|bottom)=")([0-9.]+)(cm")/g, function(x, a, v, b){ return a + (+Math.min(parseFloat(v), 0.8).toFixed(3)) + b; });
+    if (pdf) return t;
     return t.replace(/(fo:margin-(?:left|right)=")([0-9.]+)(cm")/g, function(x, a, v, b){ return a + (+Math.min(parseFloat(v), 1.5).toFixed(3)) + b; });
   });
   return xml;
@@ -760,10 +763,11 @@ function testoLungo(modulo, dati){
   for (var i = 0; i < modulo.campi.length; i++) { var c = modulo.campi[i]; if (c.Multiline && typeof dati[c.Name] === 'string') { var t = dati[c.Name].trim(); n += t.length + (t.split('\n').length - 1) * 50; } }
   return n;
 }
-function passoAdatta(modulo, dati){
+function passoAdatta(modulo, dati, pdf){
   var cap = modulo.adatta; if (!cap || !cap.length) return 0;
   var n = testoLungo(modulo, dati);
-  for (var i = 0; i < cap.length; i++) if (n <= cap[i]) return i;
+  // nel PDF le righe sono 17 cm invece di 18 (margini non ridotti): ci sta circa il 6% di testo in meno
+  for (var i = 0; i < cap.length; i++) if (n <= (pdf && i >= 1 ? cap[i] * 0.94 : cap[i])) return i;
   return ADATTA_F.length - 1;
 }
 // messaggio per il collega: testo rimpicciolito o troppo lungo anche al minimo
@@ -776,7 +780,8 @@ function avvisoAdatta(m, dati){
   return '';
 }
 function creaOdt(modulo, dati, passo, opz){
-  if (passo == null) passo = passoAdatta(modulo, dati);
+  var pdf = !!(opz && opz.pdf);
+  if (passo == null) passo = passoAdatta(modulo, dati, pdf);
   var fa = ADATTA_F[passo] || null;
   var f = null;
   for (var k = 0; k < ZIP_MODELLI.length && !f; k++) f = ZIP_MODELLI[k].file(modulo.file);
@@ -785,7 +790,7 @@ function creaOdt(modulo, dati, passo, opz){
   .then(function(z){
     return Promise.all([z.file('content.xml').async('string'), z.file('settings.xml') ? z.file('settings.xml').async('string') : null, (fa && z.file('styles.xml')) ? z.file('styles.xml').async('string') : null]).then(function(r){
       var c = compilaContent(r[0], dati);
-      if (fa) { c = adattaXml(c, fa); if (r[2] != null) z.file('styles.xml', adattaXml(r[2], fa)); }
+      if (fa) { c = adattaXml(c, fa, pdf); if (r[2] != null) z.file('styles.xml', adattaXml(r[2], fa, pdf)); }
       if (opz && opz.pdf) c = perPdf(c);   // 07/12 v17: per il PDF di Google caselle ☒ / ☐ e logo a sinistra (stampa.js)
       z.file('content.xml', c);
       if (r[1] != null) z.file('settings.xml', compilaSettings(r[1]));
