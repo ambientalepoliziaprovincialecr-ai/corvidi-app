@@ -1,4 +1,4 @@
-// 🖨 STAMPA DIRETTA IN PDF (07/12/2026 v1.00)
+// 🖨 STAMPA DIRETTA IN PDF (07/12/2026 v1.01: intestazione centrata, QR staccato dal bordo)
 // Il verbale (.odt) va allo script Google "IA TESTO VERBALI", che lo trasforma in PDF con Google Drive e lo cancella subito.
 // Il PDF si apre nel lettore dell'app e "Stampa" usa la stampa di Android/iPhone: niente Collabora, niente app in più.
 // Senza linea resta il vecchio modo (Apri con Collabora).
@@ -26,7 +26,66 @@ function logoPerPdf(xml){
   if (!m || i < 0 || m.index > i) return xml;
   return xml.slice(0, m.index) + m[0].replace(/svg:x="[^"]*"/, 'svg:x="0cm"') + xml.slice(m.index + m[0].length);
 }
-function perPdf(xml){ return logoPerPdf(spunteInTesto(xml)); }
+// 07/12 v17c: intestazione CENTRATA come in LibreOffice: diventa una tabella invisibile centrata
+// (stemma | 4 righe di testo centrate). Google rispetta le tabelle; se la struttura e' diversa resta logoPerPdf.
+var STILI_INT_PDF =
+  '<style:style style:name="IntPdf" style:family="table"><style:table-properties style:width="10.6cm" table:align="center" fo:margin-top="0cm" fo:margin-bottom="0cm"/></style:style>' +
+  '<style:style style:name="IntPdf.A" style:family="table-column"><style:table-column-properties style:column-width="2.4cm"/></style:style>' +
+  '<style:style style:name="IntPdf.B" style:family="table-column"><style:table-column-properties style:column-width="8.2cm"/></style:style>' +
+  '<style:style style:name="IntPdf.C" style:family="table-cell"><style:table-cell-properties fo:padding="0cm" fo:border="none" style:vertical-align="middle"/></style:style>' +
+  '<style:style style:name="PdfCentro" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:text-align="center" fo:margin-top="0cm" fo:margin-bottom="0cm" fo:margin-left="0cm" fo:margin-right="0cm" fo:text-indent="0cm"/></style:style>';
+function intestazionePdf(xml){
+  var i = xml.indexOf('PROVINCIA DI CREMONA');
+  var j = xml.indexOf('polizia@provincia', i);
+  var fineStili = xml.indexOf('</office:automatic-styles>');
+  if (i < 0 || j < 0 || fineStili < 0 || fineStili > i) return null;
+  var ps = xml.lastIndexOf('<text:p ', i);
+  var pe = xml.indexOf('</text:p>', j);
+  if (ps < 0 || pe < 0) return null;
+  pe += 9;
+  var pezzo = xml.slice(ps, pe);
+  var fr = /<draw:frame\b[^>]*>[\s\S]*?<\/draw:frame>/.exec(pezzo);
+  if (!fr || fr.index > pezzo.indexOf('PROVINCIA DI CREMONA')) return null;
+  var paragrafi = pezzo.slice(0, fr.index) + pezzo.slice(fr.index + fr[0].length);
+  if ((paragrafi.match(/<text:p\b/g) || []).length > 6 || /<table:|<draw:frame/.test(paragrafi)) return null;
+  // stemma in riga (as-char) dentro la sua casella
+  var logo = fr[0].replace(/text:anchor-type="[^"]*"/, 'text:anchor-type="as-char"').replace(/\s(?:svg:x|svg:y)="[^"]*"/g, '');
+  // righe centrate: via gli spazi messi a mano per centrare e lo stile del paragrafo
+  paragrafi = paragrafi.replace(/<text:p\b[^>]*?(\/?)>/g, function(t, chiuso){ return '<text:p text:style-name="PdfCentro"' + (chiuso ? '/' : '') + '>'; })
+    .replace(/<text:s text:c="\d+"\/>/g, '');
+  var tabella = '<table:table table:name="IntestazionePdf" table:style-name="IntPdf">' +
+    '<table:table-column table:style-name="IntPdf.A"/><table:table-column table:style-name="IntPdf.B"/><table:table-row>' +
+    '<table:table-cell table:style-name="IntPdf.C" office:value-type="string"><text:p text:style-name="PdfCentro">' + logo + '</text:p></table:table-cell>' +
+    '<table:table-cell table:style-name="IntPdf.C" office:value-type="string">' + paragrafi + '</table:table-cell>' +
+    '</table:table-row></table:table>';
+  return xml.slice(0, fineStili) + STILI_INT_PDF + xml.slice(fineStili, ps) + tabella + xml.slice(pe);
+}
+
+// 07/12 v17c: il QR PagoPA. Google lo attacca al bordo destro del riquadro: nel PDF e' un po' piu' piccolo (88%)
+// e l'immagine ha un margine bianco a destra (lo aggiunge qrImmaginePdf), cosi' non tocca piu' la riga.
+var QR_PDF = 0.88;
+function qrPerPdf(xml){
+  return xml.replace(/<draw:frame\b[^>]*draw:name="QR PagoPA"[^>]*>/, function(t){
+    return t.replace(/svg:height="([0-9.]+)cm"/, function(x, h){ return 'svg:height="' + (+(parseFloat(h) * QR_PDF).toFixed(3)) + 'cm"'; });
+  });
+}
+function qrImmaginePdf(z){
+  var f = z.file('Pictures/qr_pagopa.png');
+  if (!f || !window.createImageBitmap) return Promise.resolve(z);
+  return f.async('blob').then(function(b){ return createImageBitmap(b); }).then(function(img){
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.width / QR_PDF); c.height = img.height;
+    var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0);
+    return new Promise(function(ok){ c.toBlob(ok, 'image/png'); });
+  }).then(function(png){ if (png) z.file('Pictures/qr_pagopa.png', png); return z; })
+    .catch(function(){ return z; });
+}
+
+function perPdf(xml){
+  xml = qrPerPdf(spunteInTesto(xml));
+  return intestazionePdf(xml) || logoPerPdf(xml);
+}
 
 function b64DaBlob(blob){
   return new Promise(function(ok, no){

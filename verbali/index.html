@@ -164,7 +164,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 17b · 07/12 · stampa diretta in PDF 🖨</div>
+    <div class="stato" style="margin-top:-4px">Versione 17c · 07/12 · stampa diretta in PDF 🖨</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -791,9 +791,11 @@ function creaOdt(modulo, dati, passo, opz){
     return Promise.all([z.file('content.xml').async('string'), z.file('settings.xml') ? z.file('settings.xml').async('string') : null, (fa && z.file('styles.xml')) ? z.file('styles.xml').async('string') : null]).then(function(r){
       var c = compilaContent(r[0], dati);
       if (fa) { c = adattaXml(c, fa, pdf); if (r[2] != null) z.file('styles.xml', adattaXml(r[2], fa, pdf)); }
-      if (opz && opz.pdf) c = perPdf(c);   // 07/12 v17: per il PDF di Google caselle ☒ / ☐ e logo a sinistra (stampa.js)
+      if (pdf) c = perPdf(c);   // 07/12 v17c: per il PDF di Google caselle ☒ / ☐, intestazione centrata, QR piu' piccolo (stampa.js)
       z.file('content.xml', c);
       if (r[1] != null) z.file('settings.xml', compilaSettings(r[1]));
+      return (pdf && window.qrImmaginePdf) ? qrImmaginePdf(z) : z;
+    }).then(function(z){
       var mt = z.file('mimetype');
       if (mt) return mt.async('string').then(function(s){ z.file('mimetype', s, {compression: 'STORE'}); return z; });
       return z;
