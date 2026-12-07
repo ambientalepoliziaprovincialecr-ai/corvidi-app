@@ -44,6 +44,7 @@ function memTipo(c){
   if (/Cognome/i.test(l)) return null;
   if (/sottoscritt|Agenti|accertatori/i.test(l)) return 'Elenco';
   if (/^Giudice di Pace|^(Inviata alla )?Prefettura di$/i.test(l)) return 'Elenco';
+  if (/spese di notifica/i.test(l)) return null;   // 07/12 v17: le spese NON si ricordano (contestazione immediata = niente spese)
   if (/^Euro|€/i.test(l)) return 'Importo';
   if (/accertamento|ispezione|intervento|sopralluogo/i.test(s) && /^(Al km\/n\.c\.|Della strada|Comune di|In località|Sita nel comune di|Luogo\/Via \(in\))$/i.test(l)) return 'Oggi';
   return null;
@@ -97,8 +98,22 @@ function datalistMemoria(){
 
 // ── GIUDICE DI PACE dal comune del fatto (= Set-CLGiudice di ComuniLocalita.ps1) ──
 var gdpManuale = false;
+function gdpNorm(x){ return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+var GDP_SENZA_ACCENTI = null;   // 07/12 v17: "CA DE STAOLI" o "CROTTA D’ADDA" (apostrofo dell'iPhone) trovano lo stesso il comune
 function gdpComune(v){
-  v = String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (typeof GDP_COMUNI === 'undefined' || typeof GDP_LOCALITA === 'undefined') return '';   // file dei comuni non caricato: niente blocchi
+  v = String(v || '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/[’‘`´]/g, "'");
+  var r = gdpComuneEsatto(v); if (r) return r;
+  if (!GDP_SENZA_ACCENTI) {
+    GDP_SENZA_ACCENTI = {};
+    for (var k1 in GDP_COMUNI) GDP_SENZA_ACCENTI[gdpNorm(k1)] = k1;
+    for (var k2 in GDP_LOCALITA) if (!GDP_SENZA_ACCENTI[gdpNorm(k2)]) GDP_SENZA_ACCENTI[gdpNorm(k2)] = GDP_LOCALITA[k2];
+  }
+  var mm = gdpNorm(v).match(/\(([^)]+)\)\s*$/);
+  if (mm && GDP_SENZA_ACCENTI[mm[1].trim()] && GDP_COMUNI[GDP_SENZA_ACCENTI[mm[1].trim()]]) return GDP_SENZA_ACCENTI[mm[1].trim()];
+  return GDP_SENZA_ACCENTI[gdpNorm(v)] || '';
+}
+function gdpComuneEsatto(v){
   var mm = v.match(/\(([^)]+)\)\s*$/);            // "FRAZIONE (COMUNE)"
   if (mm && GDP_COMUNI[mm[1].trim()]) return mm[1].trim();
   if (GDP_COMUNI[v]) return v;
@@ -373,6 +388,7 @@ function apriPagoPA(){
   if (!nome) manca.push('cognome e nome del conducente');
   if (!/^([A-Z0-9]{16}|\d{11})$/.test(cf)) manca.push('C.F. del conducente (16 caratteri o P.IVA 11 cifre)');
   if (!i5 && !i60) manca.push('importi');
+  if (!numero) manca.push('numero del verbale');   // 07/12 v17: senza numero il pagamento non si collega al verbale
   if (manca.length) { stato('Per il PagoPA manca: ' + manca.join(', '), 'err'); return; }
   var data = pagoData(), fmt = function(n){ return n.toFixed(2).replace('.', ','); };
   function riga(etichetta, valore){
@@ -384,7 +400,7 @@ function apriPagoPA(){
     if (!v[0]) return;
     var tot = v[0] + (spese ? spese : 0);
     var dati = { nome: nome.toUpperCase(), cf: cf, email: PAGOPA_EMAIL, voci: [{ causale: 'Verbale n. ' + numero + ' del ' + data + ' - ' + v[1], importo: fmt(tot) }] };
-    h += '<button class="btn pieno largo" style="margin-top:8px" onclick="apriMyPay(this.dataset.d)" data-d="' + esc(JSON.stringify(dati)) + '">💶 MyPay ' + v[1] + ' - € ' + fmt(tot) + '</button>';
+    h += '<button class="btn pieno largo" style="margin-top:8px" onclick="apriMyPay(this.dataset.d)" data-d="' + esc(JSON.stringify(dati)) + '">💶 MyPay ' + v[1] + ' - € ' + fmt(tot) + (spese ? ' (di cui spese € ' + fmt(spese) + ')' : '') + '</button>';
     if (/Android/i.test(navigator.userAgent)) h += '<button class="btn piccolo" style="margin-top:4px" onclick="apriMyPay(this.dataset.d, true)" data-d="' + esc(JSON.stringify(dati)) + '">oppure apri in Chrome (segnalibro PagoPA compila)</button>';
   });
   h += '<details style="margin-top:12px"><summary><b>Dati da copiare a mano</b> (se il segnalibro non c\'è)</summary>';

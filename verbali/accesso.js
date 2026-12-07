@@ -60,9 +60,9 @@ function accNascondi(){ var d = document.getElementById('accesso'); if (d) d.sty
 
 function accCaricaGoogle(){
   function pronto(){
-    google.accounts.id.initialize({client_id: ACC_CLIENT, callback: function(r){ accVerifica(r.credential, true); }, auto_select: true});
+    google.accounts.id.initialize({client_id: ACC_CLIENT, callback: function(r){ accVerifica(r.credential, true); }, auto_select: !localStorage.getItem('verbali_no_auto')});   // 07/12: dopo "Esci" niente accesso automatico
     google.accounts.id.renderButton(document.getElementById('accBottone'), {theme: 'outline', size: 'large', text: 'signin_with', width: 280});
-    try { google.accounts.id.prompt(); } catch(e){}
+    if (!localStorage.getItem('verbali_no_auto')) { try { google.accounts.id.prompt(); } catch(e){} }
   }
   if (window.google && google.accounts && google.accounts.id) return pronto();
   if (document.getElementById('accGsi')) return;
@@ -79,6 +79,7 @@ function accVerifica(token, mostraErrori){
     .then(function(v){
       if (v.ok) {
         accSalva(v.sessione || token, v.nome);
+        try { localStorage.removeItem('verbali_no_auto'); } catch(e){}
         accNascondi();
         return true;
       }

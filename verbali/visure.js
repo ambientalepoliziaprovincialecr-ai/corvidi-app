@@ -27,9 +27,15 @@
     if ((m = /^([A-Z]{2})\d/.exec(n)) && SIGLA_CITTA[m[1]]) return { Autorita: 'MC-' + m[1], Luogo: SIGLA_CITTA[m[1]] };
     return null;
   }
-  function scadenzaRevisione(data) {
+  // 07/12 v17: revisione ogni ANNO (art. 80 c. 4) per autobus, mezzi oltre 3,5 t, taxi, noleggio con conducente, ambulanze; gli altri ogni 2 anni
+  function revisioneAnnuale(tipo, dest, uso, massa) {
+    var t = (tipo + ' ' + dest + ' ' + uso).toUpperCase(), kg = parseInt(String(massa || '').replace(/\D/g, ''), 10);
+    if (/AUTOBUS|TAXI|PIAZZA|NOLEGGIO CON CONDUCENTE|AMBULANZ/.test(t)) return true;
+    return kg > 3500 && !/MOTOCICL|CICLOMOT|QUADRICICL|TRICICL/.test(t);
+  }
+  function scadenzaRevisione(data, annuale) {
     var m = /(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(data || ''); if (!m) return '';
-    var mese = parseInt(m[2], 10), anno = parseInt(m[3], 10) + 2;
+    var mese = parseInt(m[2], 10), anno = parseInt(m[3], 10) + (annuale ? 1 : 2);
     if (mese < 1 || mese > 12) return '';
     return ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'][mese - 1] + ' ' + anno;
   }
@@ -319,7 +325,7 @@
       n += R.campo('.', v.Telaio, telaio);
       var revisione = valore(doc, "DATA (DELL'|DELL’)?ULTIMA REVISIONE.*");
       if (revisione) {
-        n += R.campo('.', ["Termine di revisione scaduto in data"], scadenzaRevisione(revisione));
+        n += R.campo('.', ["Termine di revisione scaduto in data"], scadenzaRevisione(revisione, revisioneAnnuale(tipo, dest, uso, massa)));
         n += R.campo('.', ["Ultima revisione favorevole in data"], revisione);
       }
       n += R.campo('.', v.Marca, marca);

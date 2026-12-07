@@ -20,11 +20,26 @@
       var b = atob(decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/'));
       d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); })));
       try { sessionStorage.setItem('vpagopa', JSON.stringify(d)); } catch (e) { }
+      // 07/12 v17: nome e codice fiscale via dall'indirizzo (non restano nella cronologia)
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { }
     } else {
       d = JSON.parse(sessionStorage.getItem('vpagopa') || 'null');   // il # e' gia' stato tolto: uso i dati salvati in questa scheda
     }
   } catch (e) { d = null; }
   if (!d || !d.voci || !d.voci.length) { avviso('PagoPA: non trovo i dati del verbale. Apri MyPay dal tasto PagoPA dell app verbali, poi usa il segnalibro.', false); return; }
+  // 07/12 v17: un avviso gia' mandato al carrello (anche senza risposta dal sito) non si rimanda: niente pagamenti doppi
+  var FATTI = 'vpagopa_fatti';
+  var leggiFatti = function () { try { var f = JSON.parse(localStorage.getItem(FATTI) || '{}'), ora = Date.now(); for (var k in f) if (ora - f[k] > 6 * 3600000) delete f[k]; return f; } catch (e) { return {}; } };
+  var chiaveVoce = function (v) { return d.cf + '|' + v.causale + '|' + v.importo; };
+  var segnaFatto = function (v) { try { var f = leggiFatti(); f[chiaveVoce(v)] = Date.now(); localStorage.setItem(FATTI, JSON.stringify(f)); } catch (e) { } };
+  var giaFatti = leggiFatti();
+  var doppie = d.prova ? [] : d.voci.filter(function (v) { return giaFatti[chiaveVoce(v)]; });
+  if (doppie.length) {
+    var hh = new Date(giaFatti[chiaveVoce(doppie[0])]);
+    try { sessionStorage.removeItem('vpagopa'); } catch (e) { }
+    avviso('PagoPA: questo avviso (EUR ' + doppie[0].importo + ') l ho gia mandato al carrello alle ' + ('0' + hh.getHours()).slice(-2) + ':' + ('0' + hh.getMinutes()).slice(-2) + '. Controlla il CARRELLO: se c e gia non rifarlo. Se non c e, compila a mano.', false);
+    return;
+  }
   window.__vpagopaInCorso = true;
   if (!/(^|; )cookiebar=/.test(document.cookie)) document.cookie = 'cookiebar=CookieDisallowed; path=/; max-age=31536000';
 
@@ -85,13 +100,15 @@
         out.errore = 'il sito non accetta i dati: ' + (errs.join('; ') || 'campo non valido'); break;
       }
       toasts().forEach(function (t) { t.remove(); });
+      segnaFatto(v);
       add.click();
       var t = null;
       for (k = 0; k < 60 && !t; k++) { await sleep(500); t = toasts()[0] || null; }
       var testo = t ? t.innerText.replace(/\s+/g, ' ').trim() : '';
-      var ok = !!t && !/error/i.test(t.className);
+      var ok = !!t && !/error|warning/i.test(t.className);
       out.voci.push({ importo: v.importo, ok: ok, messaggio: testo || 'nessuna risposta dal sito' });
-      if (!ok) { out.errore = 'avviso da ' + v.importo + ' non aggiunto: ' + (testo || 'nessuna risposta'); break; }
+      if (!ok && t) { try { var f2 = leggiFatti(); delete f2[chiaveVoce(v)]; localStorage.setItem(FATTI, JSON.stringify(f2)); } catch (e) { } }   // rifiutato dal sito: si puo' rifare
+      if (!ok) { out.errore = t ? 'avviso da ' + v.importo + ' non aggiunto: ' + testo : 'il sito non ha risposto: controlla il CARRELLO prima di riprovare (l avviso da ' + v.importo + ' potrebbe essere gia dentro)'; break; }
       await sleep(800);
     }
     if (!out.errore && !d.prova) {

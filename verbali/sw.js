@@ -1,18 +1,19 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v16';
+var VERSIONE = 'verbali-v17';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
 // 05/12 v15: documenti PDF (guide + prontuario 4 MB) in una cache a parte: cambiare DOC solo se cambiano i PDF
 var DOC = 'verbalidoc-1';
 var DOCS = ['./doc/guida_monopattini.pdf', './doc/guida_sequestro.pdf', './doc/prontuario_cds_2026.pdf', './doc/sb/sospensione_breve_tutte.pdf'].concat(["6", "143", "145", "146", "147", "148", "149", "154", "171", "172", "173", "174", "176", "186-bis", "191"].map(function(a){ return './doc/sb/sospensione_breve_art' + a + '.pdf'; }));
-var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
+var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './comuni_gdp.js', './stampa.js', './guida_pagopa.html', './compila_mypay.user.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
 var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
 
 self.addEventListener('install', function(e){
   e.waitUntil(Promise.all([
-    caches.open(VERSIONE).then(function(c){ return c.addAll(FILE); }),
+    // 07/12 v17: sempre la copia nuova dal sito (non quella vecchia tenuta dal browser)
+    caches.open(VERSIONE).then(function(c){ return c.addAll(FILE.map(function(u){ return new Request(u, {cache: 'reload'}); })); }),
     // i modelli: se ci sono gia' non si toccano; al primo passaggio dalla v11b si copiano dalla cache vecchia 'verbali-...'
     // (stessi file); se cambia MODELLI si riscaricano dal sito
     // i PDF: se il download non riesce l'app si installa lo stesso, si prendono alla prima apertura
@@ -24,13 +25,15 @@ self.addEventListener('install', function(e){
     caches.open(MODELLI).then(function(m){
       return caches.keys().then(function(nomi){
         var vecchie = nomi.filter(function(n){ return n.indexOf('verbali-') === 0; });
+        var primaVolta = !nomi.some(function(n){ return n.indexOf('verbalimodelli-') === 0; });   // modelli cambiati: sempre dal sito
         return Promise.all(ZIP.map(function(z){
           return m.match(z).then(function(gia){
             if (gia) return null;
             var cerca = vecchie.reduce(function(p, n){
               return p.then(function(r){ return r || caches.open(n).then(function(c){ return c.match(z, {ignoreSearch: true}); }); });
             }, Promise.resolve(null));
-            return cerca.then(function(vecchio){ return vecchio ? m.put(z, vecchio) : m.add(new Request(z, {cache: 'reload'})); });
+            // 07/12 v17: se la pagina li ha appena scaricati li prende dalla memoria del browser (niente secondo download da 22 MB)
+            return cerca.then(function(vecchio){ return vecchio ? m.put(z, vecchio) : m.add(new Request(z, {cache: primaVolta ? 'force-cache' : 'reload'})); });
           });
         }));
       });
@@ -94,14 +97,9 @@ self.addEventListener('fetch', function(e){
   // pagina e programmi: prima la versione nuova dal sito; se la linea e' assente o troppo lenta (3 s) la copia salvata.
   // La richiesta al sito continua comunque e aggiorna la copia per la volta dopo.
   var stesso = new URL(e.request.url).origin === self.location.origin;
-  if (!stesso) {
-    // richieste esterne (Google, script): come prima, rete e copia solo se manca la linea, senza limite di tempo
-    e.respondWith(fetch(e.request).then(function(r){
-      if (r && r.ok) { var c2 = r.clone(); caches.open(VERSIONE).then(function(c){ c.put(e.request, c2); }); }
-      return r;
-    }).catch(function(){ return caches.match(e.request, {ignoreSearch: true}); }));
-    return;
-  }
+  // 07/12 v17: le richieste esterne (accesso Google, script, IA) NON si tengono: una vecchia risposta "accesso ok"
+  // non deve mai far entrare senza linea
+  if (!stesso) return;
   var richiesta = new Request(e.request, {cache: 'no-cache'});
   var rete = fetch(richiesta).then(function(r){
     if (r && r.ok) { var copia = r.clone(); caches.open(VERSIONE).then(function(c){ c.put(e.request, copia); }); }

@@ -30,7 +30,7 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #cerca{width:100%;height:50px;border:2px solid var(--accent);border-radius:12px;padding:0 14px;font-size:17px;background:#fff;color:var(--ink);outline:none}
 .stato{font-size:12px;color:var(--muted);margin:8px 2px}
-.stato.ok{color:var(--ok)} .stato.err{color:var(--err)}
+.stato.ok{color:var(--ok)} .stato.err{color:var(--err);font-size:14px;font-weight:700}
 .voce{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;color:var(--ink)}
 .voce b{display:block;font-size:15px}
 .voce .num{display:inline-block;min-width:34px;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-right:6px;text-align:center}
@@ -130,6 +130,18 @@ body.notte .campo input:focus,body.notte .campo textarea:focus{background:#0c141
 body.notte .campo input.riempito,body.notte .campo textarea.riempito{background:#16331f;border-color:#3f9c5f}
 body.notte #novita{background:#3a3210;color:#f5e7a8;border-color:#a08000}
 body.notte .voce .num{color:#fff}
+/* 07/12 v17: stampa diretta del PDF (solo le pagine del verbale escono sul foglio) */
+#areaStampa{display:none}
+#lettore .lt-testa button.lt-stampa{background:#fff;color:var(--accent);font-size:15px;padding:0 10px}
+.esci{display:block;margin:24px auto 0;min-height:44px}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  body>*{display:none!important}
+  body>#areaStampa{display:block!important}
+  #areaStampa img{display:block;margin:0 auto;page-break-after:always;break-after:page}
+  #areaStampa img:last-child{page-break-after:auto;break-after:auto}
+}
 </style>
 </head>
 <body>
@@ -152,14 +164,15 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 16 · 05/12 · testo lungo adattato al foglio 📏</div>
+    <div class="stato" style="margin-top:-4px">Versione 17 · 07/12 · stampa diretta in PDF 🖨</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
   </div>
   <div id="pannelloFatti" style="display:none">
     <div id="elencoFatti"></div>
-    <p class="nota">I verbali fatti restano solo su questo telefono (non vengono inviati a nessuno). Tocca "Riapri" per correggere e rifare il documento.</p>
+    <p class="nota">I verbali fatti restano solo su questo telefono (non vengono inviati a nessuno) e si cancellano da soli dopo 60 giorni. Tocca "Riapri" per correggere e rifare il documento.</p>
+    <button class="btn esci" onclick="esciDalTelefono()">🚪 Esci (telefono usato da un altro collega)</button>
   </div>
 </div>
 
@@ -171,7 +184,7 @@ body.notte .voce .num{color:#fff}
   <div class="stato" id="statoModulo"></div>
   <input type="file" id="filePdf" accept="application/pdf,.pdf" multiple style="display:none" onchange="caricaVisure(this.files)">
   <div id="modulo"></div>
-  <p class="nota">Dopo "Crea verbale" il documento si apre con Collabora Office: da lì Stampa (HP OfficeJet 200) o Esporta PDF. Se il testo è lungo l’app riduce da sola margini e carattere per farlo stare nel foglio (come "Adatta pagina" sul PC): controlla comunque l’anteprima.</p>
+  <p class="nota">Dopo "Crea verbale" tocca "🖨 Stampa (PDF)": il verbale si apre qui dentro e va alla stampante HP. Senza linea si stampa con Collabora Office. Se il testo è lungo l’app riduce da sola margini e carattere per farlo stare nel foglio (come "Adatta pagina" sul PC): controlla comunque l’anteprima.</p>
 </div>
 <div class="barra" id="barraModulo" style="display:none">
   <button class="btn" onclick="svuota()">🧹 Svuota</button>
@@ -181,8 +194,9 @@ body.notte .voce .num{color:#fff}
 <div id="esito"><div class="box">
   <h3 id="esitoTitolo">Verbale creato</h3>
   <p id="esitoTesto"></p>
-  <button class="btn pieno" id="esitoApri">📤 Apri / Stampa</button>
-  <button class="btn" id="esitoScarica">⬇️ Salva nella cartella Download</button>
+  <button class="btn pieno" id="esitoStampa">🖨 Stampa (PDF)</button>
+  <button class="btn" id="esitoApri">📤 Apri con Collabora (anche senza linea)</button>
+  <button class="btn" id="esitoScarica">⬇️ Salva il .odt nella cartella Download</button>
   <button class="btn" onclick="chiudiEsito()">Chiudi</button>
 </div></div>
 
@@ -192,7 +206,7 @@ body.notte .voce .num{color:#fff}
 </div></div>
 <div id="datalists"></div>
 <div id="lettore">
-  <div class="lt-testa"><button onclick="chiudiLettore()" aria-label="Chiudi">✕</button><b id="ltTitolo"></b><button onclick="zoomLettore(-1)" aria-label="Rimpicciolisci">−</button><button onclick="zoomLettore(1)" aria-label="Ingrandisci">+</button><a id="ltScarica" href="#" download aria-label="Scarica il PDF">⬇️</a></div>
+  <div class="lt-testa"><button onclick="chiudiLettore()" aria-label="Chiudi">✕</button><b id="ltTitolo"></b><button onclick="zoomLettore(-1)" aria-label="Rimpicciolisci">−</button><button onclick="zoomLettore(1)" aria-label="Ingrandisci">+</button><button id="ltStampa" class="lt-stampa" onclick="stampaLettore()" style="display:none">🖨 Stampa</button><a id="ltScarica" href="#" download aria-label="Scarica il PDF">⬇️</a></div>
   <div class="lt-cerca"><input id="ltCerca" type="search" placeholder="Cerca nel PDF (es. casco, 186)" onkeydown="if(event.key==='Enter')cercaLettore()"><button onclick="cercaLettore()">🔎</button><input id="ltPag" class="pag" type="number" min="1" placeholder="pag." onkeydown="if(event.key==='Enter')vaiPagina(this.value)" onchange="vaiPagina(this.value)"></div>
   <div id="ltRisultati"></div>
   <div id="ltStato"></div>
@@ -205,8 +219,9 @@ body.notte .voce .num{color:#fff}
 <script src="ia.js"></script>
 <script src="comuni_gdp.js"></script>
 <script src="strumenti.js"></script>
+<script src="stampa.js"></script>
 <script>
-var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null;
+var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null, ultimoVerbale = null;
 var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 
 function $(id){ return document.getElementById(id); }
@@ -352,8 +367,8 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 16;
-var NOVITA = ['📏 TESTO LUNGO: se la descrizione è lunga l’app riduce da sola margini e carattere perché il verbale stia nel foglio (come “Adatta pagina” sul PC). Se è troppo lunga anche così, te lo dice', '📕 SOSPENSIONE BREVE della patente (art. 218-ter): specchietto generale in cima e un PDF per ogni articolo: scrivi 172 o cinture, 173 o cellulare… Lo trovi anche dentro i moduli', '📕 In cima all’elenco c’è il PRONTUARIO del Codice della Strada 2026 (PDF): si apre dentro l’app, anche senza linea, e si può cercare una parola', '🛴 Nel gruppo Monopattini c’è di nuovo il PDF “controlli da fare”', '🔒 Nel gruppo Sequestri c’è il PDF “procedura e sanzioni”'];
+var VERSIONE_APP = 17;
+var NOVITA = ['🖨 STAMPA DIRETTA: dopo “Crea verbale” tocca “Stampa (PDF)”: il verbale si apre qui dentro e va alla stampante. Non serve più Collabora (resta solo per quando manca la linea)', '🖨 Mentre stampa l’app tiene lo schermo acceso: non toccare il telefono finché il foglio non è uscito tutto. Consiglio: scegli Bianco e nero', '💶 PagoPA: ora controlla il numero del verbale e non ripete le spese di notifica del verbale prima', '🚪 Nuovo tasto “Esci” in Verbali fatti, per i telefoni usati da più colleghi'];
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -511,7 +526,7 @@ function mettiTargaRapida(m){
   });
 }
 try { $('targaRapida').value = leggiLS('targa_rapida', ''); } catch(e){}
-function salvaBozza(){ if (modCorrente) { scriviLS('bozza_' + modCorrente.id, leggiDati()); aggiornaTargaInAlto(); } }
+function salvaBozza(){ if (modCorrente) { var d = leggiDati(); d.__t = Date.now(); scriviLS('bozza_' + modCorrente.id, d); aggiornaTargaInAlto(); } }
 // ── COPIA TRASGRESSORE <-> PROPRIETARIO (= Invoke-PortaleCopiaPersona del PC) ──
 var ETICHETTE_PATENTE = ['N. patente', 'Numero patente'];
 function altroCopia(m){
@@ -585,11 +600,12 @@ window.addEventListener('popstate', function(){ if (LT.chiudendo) { LT.chiudendo
 var LT = {aperto: false, pdf: null, url: '', zoom: 0, testi: null, oss: null, gen: 0};
 var LT_ZOOM = [1, 1.5, 2, 3];
 function ltStato(t){ $('ltStato').textContent = t || ''; }
-function apriPdf(url, titolo){
+function apriPdf(url, titolo, stampabile){
   var box = $('lettore');
   LT.aperto = true; LT.url = url; LT.testi = null; LT.pdf = null; LT.zoom = 0; LT.gen++;
   var gen = LT.gen;
   $('ltTitolo').textContent = titolo || 'Documento';
+  $('ltStampa').style.display = stampabile ? '' : 'none';
   $('ltScarica').href = url; $('ltScarica').setAttribute('download', url.split('/').pop());
   $('ltCerca').value = ''; $('ltPag').value = ''; $('ltRisultati').style.display = 'none'; $('ltRisultati').innerHTML = '';
   $('ltPagine').innerHTML = ''; box.style.display = 'flex'; document.body.style.overflow = 'hidden';
@@ -759,7 +775,7 @@ function avvisoAdatta(m, dati){
   if (p === 1) return '\n\n📏 Testo lungo: per farlo stare nel foglio ho ridotto i margini.';
   return '';
 }
-function creaOdt(modulo, dati, passo){
+function creaOdt(modulo, dati, passo, opz){
   if (passo == null) passo = passoAdatta(modulo, dati);
   var fa = ADATTA_F[passo] || null;
   var f = null;
@@ -770,6 +786,7 @@ function creaOdt(modulo, dati, passo){
     return Promise.all([z.file('content.xml').async('string'), z.file('settings.xml') ? z.file('settings.xml').async('string') : null, (fa && z.file('styles.xml')) ? z.file('styles.xml').async('string') : null]).then(function(r){
       var c = compilaContent(r[0], dati);
       if (fa) { c = adattaXml(c, fa); if (r[2] != null) z.file('styles.xml', adattaXml(r[2], fa)); }
+      if (opz && opz.pdf) c = perPdf(c);   // 07/12 v17: per il PDF di Google caselle ☒ / ☐ e logo a sinistra (stampa.js)
       z.file('content.xml', c);
       if (r[1] != null) z.file('settings.xml', compilaSettings(r[1]));
       var mt = z.file('mimetype');
@@ -796,12 +813,13 @@ function creaVerbale(){
   creaOdt(m, dati).then(function(blob){
     var nome = nomeFile(m, dati);
     ultimoFile = new File([blob], nome, {type: 'application/vnd.oasis.opendocument.text'});
+    ultimoVerbale = {m: m, dati: dati, nome: nome};
     registraFatto(m, dati, nome);
     try { salvaMemoria(m, dati); salvaControllo(m, dati); } catch(e){}
     try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
     appenaCreato = JSON.stringify(dati);
     scriviLS('targa_rapida', '');   // veicolo finito: la casella in alto riparte vuota per il prossimo   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
-    $('esitoTesto').textContent = nome + ' — tocca "Apri / Stampa" e scegli Collabora Office.' + avvisoAdatta(m, dati);
+    $('esitoTesto').textContent = nome + ' — tocca "🖨 Stampa (PDF)".' + avvisoAdatta(m, dati);
     $('esito').style.display = 'flex';
   }).catch(function(e){ alert('Errore nella creazione: ' + e.message); })
   .then(function(){ $('btnCrea').disabled = false; $('btnCrea').textContent = '📄 Crea verbale'; });
@@ -820,6 +838,7 @@ function scaricaFile(){
 }
 function chiudiEsito(){ $('esito').style.display = 'none'; }
 $('esitoApri').onclick = apriFile;
+$('esitoStampa').onclick = function(){ if (ultimoVerbale) stampaVerbale(ultimoVerbale.m, ultimoVerbale.dati, ultimoVerbale.nome); };
 $('esitoScarica').onclick = scaricaFile;
 
 // ── VERBALI FATTI (solo su questo telefono) ──────────
@@ -831,7 +850,7 @@ function registraFatto(m, dati, nome){
   var f = leggiLS('verbali_fatti', []);
   var d = new Date();
   f.unshift({id: m.id, num: m.num, nomeMod: m.nome, file: nome, quando: due(d.getDate()) + '/' + due(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + due(d.getHours()) + ':' + due(d.getMinutes()),
-    chi: trovaValore(m, dati, /cognome e nome/i), targa: trovaValore(m, dati, /^targa$/i), dati: dati});
+    chi: trovaValore(m, dati, /cognome e nome/i), targa: trovaValore(m, dati, /^targa$/i), dati: dati, t: Date.now()});
   while (f.length > 150) f.pop();
   if (!scriviLS('verbali_fatti', f)) { f.length = 50; scriviLS('verbali_fatti', f); }
 }
@@ -844,13 +863,57 @@ function disegnaFatti(){
   }
   $('elencoFatti').innerHTML = h || '<div class="vuoto">Nessun verbale fatto su questo telefono</div>';
 }
+// 07/12 v17: i dati dei trasgressori non restano sul telefono per sempre
+// bozze non finite: 3 giorni · verbali fatti: 60 giorni · "verbali di oggi": solo oggi
+function puliziaDati(){
+  var ora = Date.now(), GIORNO = 86400000;
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i); if (!k || k.indexOf('bozza_') !== 0) continue;
+      var b = leggiLS(k, null);
+      if (!b) continue;
+      if (!b.__t) { b.__t = ora; scriviLS(k, b); }          // bozze di prima della v17: da oggi
+      else if (ora - b.__t > 3 * GIORNO) localStorage.removeItem(k);
+    }
+  } catch(e){}
+  var f = leggiLS('verbali_fatti', []), prima = f.length;
+  f = f.filter(function(v){
+    var t = v.t;
+    if (!t) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(v.quando || ''); t = m ? new Date(+m[3], +m[2] - 1, +m[1]).getTime() : ora; }
+    return ora - t <= 60 * GIORNO;
+  });
+  if (f.length !== prima) scriviLS('verbali_fatti', f);
+  if (typeof leggiControlliOggi === 'function') leggiControlliOggi();   // se e' di ieri si cancella
+}
+puliziaDati();
+function esciDalTelefono(){
+  if (!confirm('Esci dall\'app su questo telefono?\nServirà di nuovo l\'accesso con Google (anche per le altre app della Polizia Provinciale).')) return;
+  if (confirm('Cancello anche i verbali fatti, le bozze e i dati ricordati da questo telefono?\n(OK = cancella tutto, Annulla = tienili)')) {
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf('bozza_') === 0 || /^(verbali_fatti|verbali_di_oggi|memoria_verbali|uso_moduli|targa_rapida|modulo_aperto)$/.test(k))) localStorage.removeItem(k); }
+    } catch(e){}
+  }
+  try { ['corvidi_sessione_v1', 'pp_shared_idtoken', 'pp_shared_idtoken_scadenza'].forEach(function(k){ localStorage.removeItem(k); }); } catch(e){}
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch(e){}
+  try { localStorage.setItem('verbali_no_auto', '1'); } catch(e){}
+  if (window.accEsci) accEsci(); else location.reload();
+}
+// 07/12 v17: quando arriva una versione nuova la pagina si ricarica da sola (solo se non si sta compilando un verbale)
+if ('serviceWorker' in navigator) {
+  var swRicaricata = false, swPrima = !!navigator.serviceWorker.controller;   // al primo avvio non si ricarica
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (swRicaricata || !swPrima || modCorrente || $('lettore').style.display === 'flex') return;
+    swRicaricata = true; location.reload();
+  });
+}
 function riapriFatto(i){ var v = leggiLS('verbali_fatti', [])[i]; if (v && MODULI[v.id]) apriModulo(v.id, v.dati); }
 function rifaiFatto(i){
   var v = leggiLS('verbali_fatti', [])[i]; if (!v || !ZIP_MODELLI) return;
   creaOdt(MODULI[v.id], v.dati).then(function(blob){
     ultimoFile = new File([blob], v.file, {type: 'application/vnd.oasis.opendocument.text'});
+    ultimoVerbale = {m: MODULI[v.id], dati: v.dati, nome: v.file};
     $('esitoTesto').textContent = v.file; $('esito').style.display = 'flex';
-  });
+  }).catch(function(e){ alert('Errore: ' + e.message); });
 }
 </script>
 <script src="accesso.js"></script>
