@@ -259,8 +259,11 @@ function incollaVisuraMctc(){
       var e = campoEl(c.Name);
       if (e && e.value !== valori[c.Name]) scriviCampo(c, valori[c.Name]);
     });
+    // 08/12 v17h: saldo punti (patente INFP o anagrafica) con la data della visura, solo nell'app
+    var sp = document.getElementById('c___saldo');
+    if (sp && r.Saldo) { var o = new Date(); sp.value = r.Saldo + ' PUNTI AL ' + ('0' + o.getDate()).slice(-2) + '/' + ('0' + (o.getMonth() + 1)).slice(-2) + '/' + o.getFullYear(); sp.classList.add('riempito'); }
     salvaBozza();
-    var msg = 'Visura MCTC: ' + r.Tipo + ' (' + r.Campi + ' campi)' + (r.Tolti ? ' al posto della precedente' : '');
+    var msg = 'Visura MCTC: ' + r.Tipo + ' (' + r.Campi + ' campi)' + (r.Saldo ? ' · saldo ' + r.Saldo + ' punti' : '') + (r.Tolti ? ' al posto della precedente' : '');
     stato(msg + (r.Avvisi.length ? ' - ' + r.Avvisi.join(', ') : ''), r.Avvisi.length > 1 ? 'err' : 'ok');
   };
   if (testo.trim() || !navigator.clipboard || !navigator.clipboard.readText) { fai(testo); return; }

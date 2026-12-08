@@ -378,6 +378,7 @@
       rilascio: dopo(att, /DATA EMISSIONE:\s*(\d{2}\/\d{2}\/\d{4})/i),
       scadenza: dopo(att, /DATA SCADENZA:\s*(\d{2}\/\d{2}\/\d{4})/i),
       prescrizioni: dopo(att, /PRESCRIZIONI:\s*([^\n]*)/i),
+      saldo: dopo(att, /SALDO P\.P\.\s*(-?\d+)/i),
       categorie: cats.join(' '),
       persona: {
         Nominativo: trim(cognome + ' ' + nn), Cognome: cognome, Nome: nn, NatoA: nascita[0],
@@ -414,7 +415,7 @@
     if (d.prescrizioni && !/^N\b/i.test(d.prescrizioni)) avvisi.push('PRESCRIZIONI: ' + d.prescrizioni);
     var sc = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d.scadenza);
     if (sc && new Date(+sc[3], +sc[2] - 1, +sc[1]) < new Date()) avvisi.push('PATENTE SCADUTA il ' + d.scadenza);
-    return { Tipo: 'patente ' + d.numero, Campi: n, Avvisi: avvisi, Tolti: t.tolti };
+    return { Tipo: 'patente ' + d.numero, Campi: n, Avvisi: avvisi, Tolti: t.tolti, Saldo: d.saldo };
   }
   function leggiTerminaleVeicolo(testo) {
     var b = ultimoBlocco(testo, 'DATI ARCHIVIO VEICOLI');
@@ -462,6 +463,7 @@
     if (vi >= 0) { var vt = b.substring(b.indexOf('\n', vi)); while ((m = re.exec(vt))) veicoli.push({ relazione: m[1], tipo: m[2], targa: m[3] }); }
     return {
       patente: dopo(b, /\bPATENTE:\s*([A-Z0-9]{6,})/i),
+      saldo: dopo(b, /PUNTI PAT:\s*(-?\d+)/i),
       veicoli: veicoli,
       persona: {
         Nominativo: trim(cognome + ' ' + nn), Cognome: cognome, Nome: nn, NatoA: nascita[0],
@@ -491,7 +493,7 @@
     var avvisi = [d.patente ? 'date e categorie patente: fai anche la visura INFP' : 'nessuna patente in archivio'];
     var att = d.veicoli.filter(function (v) { return v.relazione === 'P'; }).map(function (v) { return v.tipo + ' ' + v.targa; });
     if (att.length) avvisi.push('veicoli con relazione P: ' + att.join(', '));
-    return { Tipo: 'persona ' + p.Nominativo, Campi: n, Avvisi: avvisi, Tolti: t.tolti };
+    return { Tipo: 'persona ' + p.Nominativo, Campi: n, Avvisi: avvisi, Tolti: t.tolti, Saldo: d.saldo };
   }
   function importaTerminale(testo, campi, valori, tracce) {
     // si usa la schermata piu' recente: anagrafica (NFA), patente (INFP) o veicolo (INFV)

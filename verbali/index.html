@@ -164,7 +164,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 17g · 08/12 · visure dal terminale MCTC (veicolo, patente, codice fiscale) + codici CED (PC)</div>
+    <div class="stato" style="margin-top:-4px">Versione 17h · 08/12 · visure terminale MCTC + saldo punti (PC)</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -402,7 +402,7 @@ function apriModulo(id, datiSalvati){
   $('testata').textContent = m.num + ' · ' + m.nome;
   $('titoloModulo').textContent = m.titolo;
   $('sbModulo').innerHTML = sbPerModulo(m.num);
-  var h = '', sezione = null, destCopia = {}, srcCopia = {};
+  var h = '', sezione = null, destCopia = {}, srcCopia = {}, saldoMesso = false;
   for (var k in m.copiaProprietario) { destCopia[m.copiaProprietario[k]] = 1; srcCopia[k] = 1; }
   for (var i = 0; i < m.campi.length; i++) {
     var c = m.campi[i];
@@ -412,6 +412,11 @@ function apriModulo(id, datiSalvati){
       h += '<div class="sez"><h2>' + esc(sezione) + '</h2>';
       if (destCopia[c.Name] || srcCopia[c.Name]) h += '<div style="padding:10px 12px 0"><button type="button" class="btn piccolo" onclick="copiaPersona()">⇅ Copia dati trasgressore ↔ ' + altroCopia(m) + '</button></div>';
       h += '<div class="campi">';
+      // 08/12 v17h: saldo punti patente (solo nell'app, NON stampato) nella prima sezione Trasgressore
+      if (!saldoMesso && /Trasgressore/i.test(sezione) && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+        saldoMesso = true;
+        h += '<div class="campo"><label for="c___saldo">Saldo punti patente (visura) · non stampato</label><input type="text" id="c___saldo" value="' + esc(bozza && bozza.__saldo || '') + '" oninput="salvaBozza()"></div>';
+      }
     }
     var val = '';
     // 02/12: un campo VUOTO nella bozza (es. bozza salvata dalla versione vecchia) riprende l'importo/valore del modulo
@@ -526,7 +531,7 @@ function mettiTargaRapida(m){
   });
 }
 try { $('targaRapida').value = leggiLS('targa_rapida', ''); } catch(e){}
-function salvaBozza(){ if (modCorrente) { var d = leggiDati(); d.__t = Date.now(); scriviLS('bozza_' + modCorrente.id, d); aggiornaTargaInAlto(); } }
+function salvaBozza(){ if (modCorrente) { var d = leggiDati(), sp = document.getElementById('c___saldo'); if (sp && sp.value) d.__saldo = sp.value; d.__t = Date.now(); scriviLS('bozza_' + modCorrente.id, d); aggiornaTargaInAlto(); } }
 // ── COPIA TRASGRESSORE <-> PROPRIETARIO (= Invoke-PortaleCopiaPersona del PC) ──
 var ETICHETTE_PATENTE = ['N. patente', 'Numero patente'];
 function altroCopia(m){
