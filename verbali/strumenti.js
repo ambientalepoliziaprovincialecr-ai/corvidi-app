@@ -215,7 +215,31 @@ function apriVisure(){
   h += '<button class="btn largo" onclick="apriPortale(\'\')">🌐 Apri solo il Portale</button>';
   h += '<button class="btn pieno largo" onclick="$(\'filePdf\').click()">📄 Carica PDF visura (patente o carta di circolazione)</button>';
   if (!targa && !patente) h += '<p class="nota">Scrivi prima la targa o il numero di patente nel modulo: il bottone la copia per incollarla nel Portale.</p>';
+  // 08/12: visura fatta a mano nel terminale MCTC (PuTTY) -> Copy All to Clipboard -> incolla qui
+  if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) h += '<p class="nota" style="margin-top:14px"><b>Terminale MCTC (PC):</b> fai la visura in PuTTY, tasto destro sulla barra in alto → <b>Copy All to Clipboard</b>, poi incolla qui sotto.</p>' +
+    '<textarea id="testoMctc" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Incolla qui (Ctrl+V)"></textarea>' +
+    '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>';
   apriFoglio('Visure Portale Automobilista', h);
+}
+function incollaVisuraMctc(){
+  var el = $('testoMctc'), testo = el ? el.value : '';
+  var fai = function(t){
+    if (!modCorrente) return;
+    if (!String(t || '').trim()) { stato('Incolla prima il testo copiato da PuTTY', 'err'); return; }
+    var valori = leggiDati(), r = Visure.importaTerminale(t, modCorrente.campi, valori, traccePortale);
+    if (!r.Tipo) { stato('Visura MCTC: ' + r.Avvisi.join(', '), 'err'); return; }
+    chiudiFoglio();
+    modCorrente.campi.forEach(function(c){
+      if (c.Type === 'Checkbox' || valori[c.Name] == null) return;
+      var e = campoEl(c.Name);
+      if (e && e.value !== valori[c.Name]) scriviCampo(c, valori[c.Name]);
+    });
+    salvaBozza();
+    var msg = 'Visura MCTC: ' + r.Tipo + ' (' + r.Campi + ' campi)' + (r.Tolti ? ' al posto della precedente' : '');
+    stato(msg + (r.Avvisi.length ? ' - ' + r.Avvisi.join(', ') : ''), r.Avvisi.length > 1 ? 'err' : 'ok');
+  };
+  if (testo.trim() || !navigator.clipboard || !navigator.clipboard.readText) { fai(testo); return; }
+  navigator.clipboard.readText().then(fai, function(){ fai(''); });
 }
 function apriPortale(valore){
   if (valore) copiaTesto(valore);

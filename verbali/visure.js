@@ -342,5 +342,88 @@
     return { Tipo: '', Campi: 0, Avvisi: ['non riconosciuto'] };
   }
 
-  global.Visure = { leggiPdf: leggiPdf, documento: documento, valore: valore, importa: importa };
+  // ── 08/12 VISURA DAL TERMINALE MCTC (PuTTY "Copy All to Clipboard"), maschera INFV ──
+  // Si legge solo l'ULTIMA schermata INFV del testo incollato (Copy All copia anche le precedenti).
+  function ultimoBlocco(testo, marcatore) {
+    var t = String(testo || '').replace(/\r/g, ''), i = t.toUpperCase().lastIndexOf(marcatore);
+    return i < 0 ? '' : t.substring(i);
+  }
+  function dopo(blocco, re) { var m = re.exec(blocco); return m ? trim(m[1]) : ''; }
+  function luogoProv(s) {      // "CASALMAGGIORE (CR)" -> ["CASALMAGGIORE", "CR"]
+    var m = /^(.*?)\s*\(([A-Z]{2})\)\s*$/.exec(trim(s));
+    return m ? [trim(m[1]), m[2]] : [trim(s), ''];
+  }
+  function leggiTerminaleVeicolo(testo) {
+    var b = ultimoBlocco(testo, 'DATI ARCHIVIO VEICOLI');
+    if (!b) return null;
+    var righe = b.split('\n');
+    var propr = dopo(b, /PROPR:\s*([^\n]*)/i).replace(/\s{2,}.*$/, '');
+    var cognome = propr, nome = '';
+    if (propr.indexOf('*') >= 0) { cognome = trim(propr.split('*')[0]); nome = trim(propr.split('*').slice(1).join(' ')); }
+    var denSoc = dopo(b, /DEN\.SOC\.\s*([^\n]*?)(\s{2,}|\n|$)/i);
+    var nascita = luogoProv(dopo(b, /LUOGO DI NASCITA:\s*([^\n]*?)(\s{2,}|\n|$)/i));
+    var ind = dopo(b, /IND:\s*([^\n]*?)(\s{2,}|\n|$)/i), comRes = ['', ''];
+    for (var i = 0; i < righe.length; i++) if (/^\s*IND:/i.test(righe[i])) { comRes = luogoProv(righe[i + 1] || ''); break; }
+    var cf = dopo(b, /CODICE FISCALE\s+([A-Z0-9]{11,16})/i), cfSoc = dopo(b, /C\.F\.SOCIETA'\s*([A-Z0-9]{11,16})/i);
+    var nominativo = trim(cognome + ' ' + nome);
+    if (!nominativo && denSoc) { nominativo = denSoc; cognome = denSoc; }
+    var p = {
+      Nominativo: nominativo, Cognome: cognome, Nome: nome, NatoA: nascita[0],
+      ProvNascita: nascita[1], ProvNascitaTesto: nascita[1],
+      DataNascita: dopo(b, /DATA NASCITA:\s*(\d{2}\/\d{2}\/\d{4})/i),
+      ResidenteA: comRes[0], ProvRes: comRes[1], ProvResTesto: comRes[1],
+      Indirizzo: ind, CF: cfSoc ? cfSoc : cf
+    };
+    var tt = /TARGA\s+([A-Z])\s+([A-Z0-9]+)/i.exec(b);
+    var telaio = dopo(b, /TELAIO:\s*([A-Z0-9]+)/i);
+    var costr = dopo(b, /MODELLO:\s*([^\n]*)/i);
+    var categoria = dopo(b, /CATEGORIA\s+([^\n]*)/i), uso = dopo(b, /\n\s*USO\s+([^\n]*)/i);
+    var rev = /DATI REVISIONE\s+(\d{2}\/\d{2}\/\d{4})\s*([A-Z]*)/i.exec(b);
+    return {
+      tipoLettera: tt ? tt[1].toUpperCase() : '', targa: tt ? tt[2].toUpperCase() : '', telaio: telaio,
+      marca: marcaDaCostruttore(costr, telaio), categoria: categoria, uso: uso,
+      revisione: rev ? rev[1] : '', esitoRevisione: rev ? rev[2] : '',
+      residenzaAggiornata: /ESISTONO AGGIORNAMENTI DI RESIDENZA/i.test(b), persona: p
+    };
+  }
+  function importaTerminale(testo, campi, valori, tracce) {
+    var d = leggiTerminaleVeicolo(testo);
+    if (!d || !d.targa) return { Tipo: '', Campi: 0, Avvisi: ['testo non riconosciuto: copia la schermata INFV (dati veicolo)'] };
+    var avvisi = [], p = d.persona, n = 0, m;
+    var rimorchio = d.tipoLettera === 'R' || /RIMORCHIO/i.test(d.categoria);
+    var descr = (m = /^(.+?) PER /i.exec(d.categoria)) ? m[1] : d.categoria;
+    var t = iniziaTraccia(tracce, rimorchio ? 'rimorchio' : 'veicolo', valori), R = new Riempitore(campi, valori, t.lista);
+    if (rimorchio) {
+      n += R.campo('Veicolo$', ["Tipo di rimorchio"], descr);
+      n += R.campo('Veicolo$', ["Targa (rimorchio)"], d.targa);
+      var k = R.persona(SEZ_RIMORCHIO, p);
+      if (k > 0) { k += R.campo(SEZ_RIMORCHIO, ["C.F."], p.CF); k += R.campo(SEZ_RIMORCHIO, ["Nella sua qualità di"], 'PROPRIETARIO'); }
+      n += k;
+    } else {
+      var v = E_VEICOLO;
+      var haMarca = campi.some(function (c) { return contieneI(v.Marca, c.Label); });
+      if (d.marca && !haMarca && !campi.some(function (c) { return contieneI(v.Modello, c.Label); })) descr = descr + ' ' + d.marca;
+      n += R.campo('.', v.Tipo, descr);
+      n += R.campo('.', v.Targa, d.targa);
+      n += R.campo('.', v.Telaio, d.telaio);
+      if (d.revisione) {
+        n += R.campo('.', ["Termine di revisione scaduto in data"], scadenzaRevisione(d.revisione, revisioneAnnuale(d.categoria, d.categoria, d.uso, '')));
+        n += R.campo('.', ["Ultima revisione favorevole in data"], d.revisione);
+      }
+      if (haMarca) n += R.campo('.', v.Marca, d.marca);
+      else n += R.campo('.', v.Modello, d.marca);
+      if (d.uso) n += R.campo('.', v.Uso, /^USO/i.test(d.uso) ? d.uso : 'USO ' + d.uso);
+      n += R.persona(SEZ_CARTA_PERSONA, p);
+      n += R.persona(SEZ_CARTA_SE_VUOTA, p, true);
+      n += R.campo(SEZ_CARTA_PERSONA, ["C.F."], p.CF);
+      n += R.campo('Proprietario o solidale$', ["Nella sua qualità di"], 'PROPRIETARIO');
+      avvisi.push('modello commerciale e massa da scrivere a mano');
+    }
+    if (d.esitoRevisione && !/REGOLARE/i.test(d.esitoRevisione)) avvisi.push('revisione: ' + d.esitoRevisione);
+    if (d.residenzaAggiornata) avvisi.push('RESIDENZA AGGIORNATA: nel terminale scrivi SI e controlla il nuovo indirizzo');
+    return { Tipo: (rimorchio ? 'rimorchio ' : 'veicolo ') + d.targa, Campi: n, Avvisi: avvisi, Tolti: t.tolti };
+  }
+
+  global.Visure = { leggiPdf: leggiPdf, documento: documento, valore: valore, importa: importa,
+    leggiTerminaleVeicolo: leggiTerminaleVeicolo, importaTerminale: importaTerminale };
 })(window);
