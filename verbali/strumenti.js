@@ -218,8 +218,33 @@ function apriVisure(){
   // 08/12: visura fatta a mano nel terminale MCTC (PuTTY) -> Copy All to Clipboard -> incolla qui
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) h += '<p class="nota" style="margin-top:14px"><b>Terminale MCTC (PC):</b> fai la visura in PuTTY, tasto destro sulla barra in alto → <b>Copy All to Clipboard</b>, poi incolla qui sotto.</p>' +
     '<textarea id="testoMctc" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Incolla qui (Ctrl+V)"></textarea>' +
-    '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>';
+    '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>' +
+    '<button class="btn largo" onclick="apriCodiciCed()">📖 Codici CED (promemoria)</button>';
   apriFoglio('Visure Portale Automobilista', h);
+}
+// 08/12: promemoria codici della maschera CED MCTC (guida Soprov "Gestione maschera CED MCTC" + tracciati MCTC)
+function apriCodiciCed(){
+  var r = function(a, b){ return '<tr><td style="padding:3px 8px 3px 0;vertical-align:top"><b>' + a + '</b></td><td style="padding:3px 0">' + b + '</td></tr>'; };
+  var h = '<p class="nota" style="margin-top:0"><b>Tipo veicolo</b> (prima della targa, in INFO)</p><table style="font-size:14px;border-collapse:collapse">' +
+    r('A', 'autoveicolo (auto, autocarro, autobus)') + r('M', 'motoveicolo') + r('R', 'rimorchio') + r('C', 'ciclomotore') +
+    r('S', 'macchina agricola semovente') + r('T', 'macchina agricola trainata') + r('V', 'macchina agricola operatrice') +
+    r('P / N / Z', 'macchina operatrice semovente / trainata / non circolante → INFQ') +
+    r('U / X / Y', 'agricola semovente / trainante / rimorchio agricolo → INFQ') +
+    r('E F G H', '<b>targa di prova</b>: targa SENZA la lettera P → INPV') + '</table>' +
+    '<p class="nota"><b>Mappe da scrivere in alto a sinistra</b></p><table style="font-size:14px;border-collapse:collapse">' +
+    r('INFO', 'ricerche generiche (maschera principale)') + r('INF4', 'duplicabilità patente / carta di circolazione') +
+    r('IQTV', 'ricerca per telaio (anche ultime 8 cifre)') + r('ALBV / GCON', 'imprese conto terzi / contitolari') +
+    r('INTE', 'Albo Autotrasporto') + r('DISC', '<b>uscire</b> correttamente dal sistema') + '</table>' +
+    '<p class="nota"><b>Mappe che escono da INFO</b></p><table style="font-size:14px;border-collapse:collapse">' +
+    r('INFV', 'veicolo + proprietario (S = residenza aggiornata → INFU; Invio → INFL locatari/comproprietari)') +
+    r('INFZ', 'intestatario + dati tecnici (da targa)') + r('INFP', 'patente (SNFP sinonimi) · <b>F7</b> categorie') +
+    r('INFB', 'persona e veicoli posseduti (codice fiscale)') + r('PRA4', 'estratto cronologico proprietà (tipo + targa)') +
+    r('INSA / INSO', 'società / sinonimi') + r('INFX · INCC · INRC', 'ciclomotore: dati tecnici · intestatari · revisione') +
+    r('INFG', 'certificato idoneità guida ciclomotore') + r('INFK', 'CQC') + r('INOM', 'omologazione') +
+    r('INMP / INOS', 'certificato ADR / osservazioni') + r('INPV', 'targa di prova') + '</table>' +
+    '<p class="nota"><b>Tasti:</b> TAB campo dopo · MAIUSC+TAB indietro · <b>F1 aiuto</b> (mostra i valori validi del campo) · ' +
+    'Invio o ESC torna a INFO · codice funzione di solito <b>SI</b>.</p>';
+  apriFoglio('Codici CED Motorizzazione', h);
 }
 function incollaVisuraMctc(){
   var el = $('testoMctc'), testo = el ? el.value : '';
