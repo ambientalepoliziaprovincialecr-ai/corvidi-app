@@ -449,15 +449,64 @@
       residenzaAggiornata: /ESISTONO AGGIORNAMENTI DI RESIDENZA/i.test(b), persona: p
     };
   }
+  // mappa NFA "DATI ARCHIVIO ANAGRAFICO" (ricerca per codice fiscale): persona + n. patente + veicoli
+  function leggiTerminaleAnagrafica(testo) {
+    var b = ultimoBlocco(testo, 'DATI ARCHIVIO ANAGRAFICO');
+    if (!b) return null;
+    var nome = dopo(b, /\bNOME:\s*([^\n]*)/i).replace(/\s{2,}.*$/, ''), cognome = nome, nn = '';
+    if (nome.indexOf('*') >= 0) { cognome = trim(nome.split('*')[0]); nn = trim(nome.split('*').slice(1).join(' ')); }
+    var nascita = luogoProv(dopo(b, /LUOGO DI NASCITA:\s*([^\n]*?)(\s{2,}|\n|$)/i));
+    var righe = b.split('\n'), comRes = ['', ''];
+    for (var i = 0; i < righe.length; i++) if (/^\s*INDIRIZZO:/i.test(righe[i])) { comRes = luogoProv(righe[i + 1] || ''); break; }
+    var veicoli = [], vi = b.toUpperCase().indexOf('VEICOLI (RELAZIONE'), m, re = /\b([A-Z])\s+([A-Z])\s+([A-Z0-9]{5,8})\b/g;
+    if (vi >= 0) { var vt = b.substring(b.indexOf('\n', vi)); while ((m = re.exec(vt))) veicoli.push({ relazione: m[1], tipo: m[2], targa: m[3] }); }
+    return {
+      patente: dopo(b, /\bPATENTE:\s*([A-Z0-9]{6,})/i),
+      veicoli: veicoli,
+      persona: {
+        Nominativo: trim(cognome + ' ' + nn), Cognome: cognome, Nome: nn, NatoA: nascita[0],
+        ProvNascita: nascita[1], ProvNascitaTesto: nascita[1],
+        DataNascita: dopo(b, /DATA DI NASCITA:\s*(\d{2}\/\d{2}\/\d{4})/i),
+        ResidenteA: comRes[0], ProvRes: comRes[1], ProvResTesto: comRes[1],
+        Indirizzo: dopo(b, /INDIRIZZO:\s*([^\n]*?)(\s{2,}|\n|$)/i),
+        CF: dopo(b, /COD\.?\s*FIS\.?:?\s*([A-Z0-9]{16})/i)
+      }
+    };
+  }
+  function importaAnagraficaTerminale(d, campi, valori, tracce) {
+    var t = iniziaTraccia(tracce, 'patente', valori), R = new Riempitore(campi, valori, t.lista), p = d.persona, n;
+    n = R.persona(SEZ_PAT_PERSONA, p);
+    n += R.campo(SEZ_PAT_PERSONA, ["C.F."], p.CF);
+    if (d.patente) {
+      n += R.campo(SEZ_PAT_DATI, E_PATENTE.Numero, d.patente);
+      n += R.campo(SEZ_PAT_PERSONA, E_DOCUMENTO.Tipo, 'PATENTE DI GUIDA');
+      n += R.campo(SEZ_PAT_PERSONA, E_DOCUMENTO.Numero, d.patente);
+      var aut = patenteAutorita(d.patente);
+      if (aut) R.sezioni(SEZ_PAT_PERSONA + '|' + SEZ_PAT_DATI).forEach(function (sec) {
+        var r = '^' + escRe(sec) + '$';
+        if (R.sezioneHa(sec, E_LUOGO)) { n += R.campo(r, E_AUTORITA, aut.Autorita); n += R.campo(r, E_LUOGO, aut.Luogo); }
+        else n += R.campo(r, E_AUTORITA, aut.Autorita + ' DI ' + aut.Luogo);
+      });
+    }
+    var avvisi = [d.patente ? 'date e categorie patente: fai anche la visura INFP' : 'nessuna patente in archivio'];
+    var att = d.veicoli.filter(function (v) { return v.relazione === 'P'; }).map(function (v) { return v.tipo + ' ' + v.targa; });
+    if (att.length) avvisi.push('veicoli con relazione P: ' + att.join(', '));
+    return { Tipo: 'persona ' + p.Nominativo, Campi: n, Avvisi: avvisi, Tolti: t.tolti };
+  }
   function importaTerminale(testo, campi, valori, tracce) {
-    // si usa la schermata piu' recente: patente (INFP) o veicolo (INFV)
+    // si usa la schermata piu' recente: anagrafica (NFA), patente (INFP) o veicolo (INFV)
     var T = String(testo || '').toUpperCase();
-    if (T.lastIndexOf('DATI ARCHIVIO CONDUCENTI') > T.lastIndexOf('DATI ARCHIVIO VEICOLI')) {
+    var pV = T.lastIndexOf('DATI ARCHIVIO VEICOLI'), pP = T.lastIndexOf('DATI ARCHIVIO CONDUCENTI'), pA = T.lastIndexOf('DATI ARCHIVIO ANAGRAFICO');
+    if (pA > pV && pA > pP) {
+      var da = leggiTerminaleAnagrafica(testo);
+      if (da && da.persona.Cognome) return importaAnagraficaTerminale(da, campi, valori, tracce);
+    }
+    if (pP > pV) {
       var dp = leggiTerminalePatente(testo);
       if (dp && dp.numero) return importaPatenteTerminale(dp, campi, valori, tracce);
     }
     var d = leggiTerminaleVeicolo(testo);
-    if (!d || !d.targa) return { Tipo: '', Campi: 0, Avvisi: ['testo non riconosciuto: copia la schermata INFV (veicolo) o INFP (patente)'] };
+    if (!d || !d.targa) return { Tipo: '', Campi: 0, Avvisi: ['testo non riconosciuto: copia la schermata INFV (veicolo), INFP (patente) o anagrafica (codice fiscale)'] };
     var avvisi = [], p = d.persona, n = 0, m;
     var rimorchio = d.tipoLettera === 'R' || /RIMORCHIO/i.test(d.categoria);
     var descr = (m = /^(.+?) PER /i.exec(d.categoria)) ? m[1] : d.categoria;
@@ -494,5 +543,5 @@
   }
 
   global.Visure = { leggiPdf: leggiPdf, documento: documento, valore: valore, importa: importa,
-    leggiTerminaleVeicolo: leggiTerminaleVeicolo, leggiTerminalePatente: leggiTerminalePatente, importaTerminale: importaTerminale };
+    leggiTerminaleVeicolo: leggiTerminaleVeicolo, leggiTerminalePatente: leggiTerminalePatente, leggiTerminaleAnagrafica: leggiTerminaleAnagrafica, importaTerminale: importaTerminale };
 })(window);
