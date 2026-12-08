@@ -349,9 +349,72 @@
     return i < 0 ? '' : t.substring(i);
   }
   function dopo(blocco, re) { var m = re.exec(blocco); return m ? trim(m[1]) : ''; }
-  function luogoProv(s) {      // "CASALMAGGIORE (CR)" -> ["CASALMAGGIORE", "CR"]
-    var m = /^(.*?)\s*\(([A-Z]{2})\)\s*$/.exec(trim(s));
-    return m ? [trim(m[1]), m[2]] : [trim(s), ''];
+  function luogoProv(s) {      // "CASALMAGGIORE (CR)" / "PIADENA DRIZZONA (CREMONA)" -> [comune, sigla]
+    var m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(trim(s));
+    if (!m) return [trim(s), ''];
+    var pr = trim(m[2]).toUpperCase();
+    return [trim(m[1]), /^[A-Z]{2}$/.test(pr) ? pr : (provinciaSigla(pr) || pr)];
+  }
+  var CATEGORIE = /^(AM|A1|A2|A|B1|BE|B|C1E|C1|CE|C|D1E|D1|DE|D|KA|KB)$/;
+  function leggiTerminalePatente(testo) {
+    var b = ultimoBlocco(testo, 'DATI ARCHIVIO CONDUCENTI');
+    if (!b) return null;
+    var fine = b.toUpperCase().indexOf('PATENTE PRECEDENTE'), att = fine > 0 ? b.substring(0, fine) : b;
+    var nome = dopo(b, /\bNOME:\s*([^\n]*)/i).replace(/\s{2,}.*$/, ''), cognome = nome, nn = '';
+    if (nome.indexOf('*') >= 0) { cognome = trim(nome.split('*')[0]); nn = trim(nome.split('*').slice(1).join(' ')); }
+    var nascita = luogoProv(dopo(b, /LUOGO DI NASCITA:\s*([^\n]*?)(\s{2,}|\n|$)/i));
+    var righe = b.split('\n'), comRes = ['', ''];
+    for (var i = 0; i < righe.length; i++) if (/^\s*INDIRIZZO:/i.test(righe[i])) { comRes = luogoProv(righe[i + 1] || ''); break; }
+    // categorie: pagina F7 "abilitazioni" se e' stata incollata dopo la INFP
+    var cats = [], abil = testo.toUpperCase().lastIndexOf('ABILITAZION');
+    if (abil > testo.toUpperCase().lastIndexOf('DATI ARCHIVIO CONDUCENTI') + 20) {
+      testo.substring(abil).split('\n').forEach(function (r) {
+        var w = trim(r).toUpperCase().split(/\s+/)[0];
+        if (CATEGORIE.test(w) && cats.indexOf(w) < 0) cats.push(w);
+      });
+    }
+    return {
+      numero: dopo(att, /DATI TECNICI DELLA PATENTE DI GUIDA:\s*NUMERO\s+([A-Z0-9]+)/i),
+      rilascio: dopo(att, /DATA EMISSIONE:\s*(\d{2}\/\d{2}\/\d{4})/i),
+      scadenza: dopo(att, /DATA SCADENZA:\s*(\d{2}\/\d{2}\/\d{4})/i),
+      prescrizioni: dopo(att, /PRESCRIZIONI:\s*([^\n]*)/i),
+      categorie: cats.join(' '),
+      persona: {
+        Nominativo: trim(cognome + ' ' + nn), Cognome: cognome, Nome: nn, NatoA: nascita[0],
+        ProvNascita: nascita[1], ProvNascitaTesto: nascita[1],
+        DataNascita: dopo(b, /DATA DI NASCITA:\s*(\d{2}\/\d{2}\/\d{4})/i),
+        ResidenteA: comRes[0], ProvRes: comRes[1], ProvResTesto: comRes[1],
+        Indirizzo: dopo(b, /INDIRIZZO:\s*([^\n]*?)(\s{2,}|\n|$)/i),
+        CF: dopo(b, /CODICE FISCALE:?\s*([A-Z0-9]{16})/i)
+      }
+    };
+  }
+  function importaPatenteTerminale(d, campi, valori, tracce) {
+    var t = iniziaTraccia(tracce, 'patente', valori), R = new Riempitore(campi, valori, t.lista), p = d.persona, e = E_PATENTE, n;
+    n = R.persona(SEZ_PAT_PERSONA, p);
+    n += R.campo(SEZ_PAT_PERSONA, ["C.F."], p.CF);
+    n += R.campo(SEZ_PAT_DATI, e.Categorie, d.categorie);
+    n += R.campo(SEZ_PAT_DATI, e.Numero, d.numero);
+    n += R.campo(SEZ_PAT_DATI, e.Rilascio, d.rilascio);
+    n += R.campo(SEZ_PAT_DATI, e.Scadenza, d.scadenza);
+    var doc = E_DOCUMENTO;
+    n += R.campo(SEZ_PAT_PERSONA, doc.Tipo, 'PATENTE DI GUIDA');
+    n += R.campo(SEZ_PAT_PERSONA, doc.Numero, d.numero);
+    n += R.campo(SEZ_PAT_PERSONA, doc.Rilascio, d.rilascio);
+    var aut = patenteAutorita(d.numero);
+    if (aut) {
+      R.sezioni(SEZ_PAT_PERSONA + '|' + SEZ_PAT_DATI).forEach(function (sec) {
+        var r = '^' + escRe(sec) + '$';
+        if (R.sezioneHa(sec, E_LUOGO)) { n += R.campo(r, E_AUTORITA, aut.Autorita); n += R.campo(r, E_LUOGO, aut.Luogo); }
+        else n += R.campo(r, E_AUTORITA, aut.Autorita + ' DI ' + aut.Luogo);
+      });
+    }
+    var avvisi = [];
+    if (!d.categorie) avvisi.push('categorie: premi F7 nel terminale e incolla anche quella pagina (o scrivile a mano)');
+    if (d.prescrizioni && !/^N\b/i.test(d.prescrizioni)) avvisi.push('PRESCRIZIONI: ' + d.prescrizioni);
+    var sc = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d.scadenza);
+    if (sc && new Date(+sc[3], +sc[2] - 1, +sc[1]) < new Date()) avvisi.push('PATENTE SCADUTA il ' + d.scadenza);
+    return { Tipo: 'patente ' + d.numero, Campi: n, Avvisi: avvisi, Tolti: t.tolti };
   }
   function leggiTerminaleVeicolo(testo) {
     var b = ultimoBlocco(testo, 'DATI ARCHIVIO VEICOLI');
@@ -387,8 +450,14 @@
     };
   }
   function importaTerminale(testo, campi, valori, tracce) {
+    // si usa la schermata piu' recente: patente (INFP) o veicolo (INFV)
+    var T = String(testo || '').toUpperCase();
+    if (T.lastIndexOf('DATI ARCHIVIO CONDUCENTI') > T.lastIndexOf('DATI ARCHIVIO VEICOLI')) {
+      var dp = leggiTerminalePatente(testo);
+      if (dp && dp.numero) return importaPatenteTerminale(dp, campi, valori, tracce);
+    }
     var d = leggiTerminaleVeicolo(testo);
-    if (!d || !d.targa) return { Tipo: '', Campi: 0, Avvisi: ['testo non riconosciuto: copia la schermata INFV (dati veicolo)'] };
+    if (!d || !d.targa) return { Tipo: '', Campi: 0, Avvisi: ['testo non riconosciuto: copia la schermata INFV (veicolo) o INFP (patente)'] };
     var avvisi = [], p = d.persona, n = 0, m;
     var rimorchio = d.tipoLettera === 'R' || /RIMORCHIO/i.test(d.categoria);
     var descr = (m = /^(.+?) PER /i.exec(d.categoria)) ? m[1] : d.categoria;
@@ -425,5 +494,5 @@
   }
 
   global.Visure = { leggiPdf: leggiPdf, documento: documento, valore: valore, importa: importa,
-    leggiTerminaleVeicolo: leggiTerminaleVeicolo, importaTerminale: importaTerminale };
+    leggiTerminaleVeicolo: leggiTerminaleVeicolo, leggiTerminalePatente: leggiTerminalePatente, importaTerminale: importaTerminale };
 })(window);
