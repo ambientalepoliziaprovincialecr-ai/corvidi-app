@@ -1362,7 +1362,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
 
     <div class="istr-section">
       <div class="istr-title">Coordinate GPS</div>
-      <div class="istr-text">Tocca <strong>📍 Rileva</strong> per acquisire automaticamente la posizione, poi <strong>🛰️ Controlla / correggi il punto sulla mappa</strong> per vedere il punto sulla foto satellitare e spostarlo su quello esatto dell'intervento (tocca la mappa o trascina il segnaposto, poi conferma). Se le scrivi a mano usa i <strong>gradi decimali con il punto</strong>: latitudine <strong>45.143729</strong>, longitudine <strong>9.886424</strong> (la virgola, le lettere N/E e i gradi° vengono convertiti da soli). L'app salva sempre il formato corretto per Regione Lombardia e ti avvisa se le coordinate sono incomplete o fuori Lombardia.</div>
+      <div class="istr-text">Tocca <strong>📍 Rileva</strong> per acquisire automaticamente la posizione, poi <strong>🛰️ Controlla / correggi il punto sulla mappa</strong> per vedere il punto sulla foto satellitare e spostarlo su quello esatto dell'intervento (tocca la mappa o trascina il segnaposto, poi conferma). Se le scrivi a mano usa i <strong>gradi decimali con il punto</strong>: latitudine <strong>45.143729</strong>, longitudine <strong>9.886424</strong> (la virgola, le lettere N/E e i gradi° vengono convertiti da soli). <strong>Da Google Maps</strong>: tieni premuto sul punto, copia le coordinate e incollale nel primo campo: l'app le divide da sola in latitudine e longitudine. L'app salva sempre il formato corretto per Regione Lombardia e ti avvisa se le coordinate sono incomplete o fuori Lombardia.</div>
     </div>
 
     <div class="istr-section">
@@ -2185,6 +2185,7 @@ async function submitForm(){
     // Salva nuovo operatore sul foglio (una volta sola, anche se l'invio va ripetuto)
     gsPost({tipo:'NUOVO_OPERATORE',cognome:cognome,nome:nome,cf:cf,email:emailOp}).catch(function(){});
   }
+  dividiCoppiaIncollata('fGpsLat','fGpsLon');
   var gps=normalizzaCoppiaGps(document.getElementById('fGpsLat').value,document.getElementById('fGpsLon').value);
   if(gps.errore){toast(gps.errore,true);return;}
   document.getElementById('fGpsLat').value=gps.lat;document.getElementById('fGpsLon').value=gps.lon;
@@ -2329,10 +2330,14 @@ async function submitIbis(){
   }
   cacciatori.sort(function(a,b){return a.cognome.localeCompare(b.cognome);});
 
+  dividiCoppiaIncollata('iGpsLat','iGpsLon');
+  var gpsI=normalizzaCoppiaGps(document.getElementById('iGpsLat').value,document.getElementById('iGpsLon').value);
+  if(gpsI.errore){toast(gpsI.errore,true);return;}
+  document.getElementById('iGpsLat').value=gpsI.lat;document.getElementById('iGpsLon').value=gpsI.lon;
   var payload={
     tipo:'IBIS', prov:'CR', anno:anno, mese:mese, giorno:giorno, ora:ora,
     comune:comune.toUpperCase(), localita:document.getElementById('iLocalita').value.trim(),
-    gpsLat:document.getElementById('iGpsLat').value, gpsLon:document.getElementById('iGpsLon').value,
+    gpsLat:gpsI.lat, gpsLon:gpsI.lon,
     metodo:metodo, tipoArma:document.getElementById('iTipoArma').value.trim(), munizionamento:munizionamento,
     osservati:document.getElementById('iOsservati').value.trim(), abbattuti:parseInt(abbattuti),
     giovani:etaIbis==='giovani'?'X':'', adulti:etaIbis==='adulti'?'X':'', indeterminati:etaIbis==='indeterminati'?'X':'',
@@ -2602,6 +2607,10 @@ async function submitScoiattolo(){
   }
   cacciatori.sort(function(a,b){return a.cognome.localeCompare(b.cognome);});
 
+  dividiCoppiaIncollata('scGpsN','scGpsE');
+  var gpsS=normalizzaCoppiaGps(document.getElementById('scGpsN').value,document.getElementById('scGpsE').value);
+  if(gpsS.errore){toast(gpsS.errore,true);return;}
+  document.getElementById('scGpsN').value=gpsS.lat;document.getElementById('scGpsE').value=gpsS.lon;
   var payload={
     tipo:'SCOIATTOLO',
     numeroScheda:document.getElementById('scNumeroScheda').value.trim(), data:fmt(data),
@@ -2618,7 +2627,7 @@ async function submitScoiattolo(){
     totaleAbbattuti:parseInt(totale),
     smaltiti1069:document.getElementById('scSmaltiti1069').value||0, infossati:document.getElementById('scInfossati').value||0,
     nonRecuperati:document.getElementById('scNonRecuperati').value||0,
-    gpsN:document.getElementById('scGpsN').value, gpsE:document.getElementById('scGpsE').value,
+    gpsN:gpsS.lat, gpsE:gpsS.lon,
     vistiCallosciurus:document.getElementById('scVistiCallosciurus').value||0, vistiCarolinensis:document.getElementById('scVistiCarolinensis').value||0,
     vistiRossi:document.getElementById('scVistiRossi').value||0, note:document.getElementById('scNote').value.trim(),
     inseritoDa:operatoreCorrente
@@ -2973,7 +2982,20 @@ function leggiCoordCampi(latId,lonId){
   if(lat<-90||lat>90||lon<-180||lon>180) return null;
   return [lat,lon];
 }
+// 09/12: da Google Maps si copiano le due coordinate INSIEME ("45.143729, 9.886424"):
+// se finiscono in un campo solo, si dividono da sole nei due campi
+function dividiCoppiaIncollata(latId,lonId){
+  [latId,lonId].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var t=String(el.value||'').trim().replace(/[()]/g,'');
+    var m=t.match(/^(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/)||t.match(/^(-?\d{1,3},\d+)\s*[;\s]\s*(-?\d{1,3},\d+)$/);
+    if(!m) return;
+    document.getElementById(latId).value=m[1].replace(',','.');
+    document.getElementById(lonId).value=m[2].replace(',','.');
+  });
+}
 function aggiornaLinkMaps(latId,lonId,stId){
+  dividiCoppiaIncollata(latId,lonId);
   var a=document.getElementById(stId+'Link'); if(!a) return;
   var c=leggiCoordCampi(latId,lonId);
   if(c){a.href='https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1];a.style.display='inline-block';}
