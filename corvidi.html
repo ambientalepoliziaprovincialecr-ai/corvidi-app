@@ -213,6 +213,21 @@ button:focus-visible,[role="button"]:focus-visible,.custom-select-trigger:focus-
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+.picc-riga{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:10px;border-radius:12px;background:var(--t-card,#1A2F18);border:1px solid rgba(255,255,255,0.12);}
+.picc-riga-testo{flex:1;min-width:0;color:#F4F1E8;font-size:15px;line-height:1.35;}
+.picc-riga-testo strong{display:block;font-size:16px;color:#FFE680;}
+.picc-riga-testo a{color:#9fd3ff;text-decoration:none;}
+.picc-prot{font-size:12px;color:rgba(255,255,255,0.65);}
+.picc-btn{padding:10px 14px;border:none;border-radius:10px;background:linear-gradient(135deg,#2d5a27,#E3A93C);color:#10200e;font-weight:bold;font-size:14px;cursor:pointer;}
+.picc-vuoto{padding:20px;text-align:center;color:rgba(255,255,255,0.75);}
+.picc-scheda{padding:12px;border-radius:12px;background:var(--t-card,#1A2F18);border:1px solid rgba(255,255,255,0.12);color:#F4F1E8;font-size:14px;line-height:1.5;margin-bottom:8px;}
+.picc-scheda b{color:#FFE680;}
+.picc-scelta{display:flex;gap:10px;align-items:flex-start;padding:12px;margin-bottom:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);color:#F4F1E8;cursor:pointer;}
+.picc-scelta input{width:22px;height:22px;margin-top:2px;flex:none;}
+.picc-scelta.sel{border-color:#E3A93C;background:rgba(227,169,60,0.12);}
+.picc-info{margin-top:6px;font-size:13px;color:rgba(255,255,255,0.8);}
+</style>
 <style id="tema2026">
 /* ===== TEMA 2026 (15/11) - solo grafica: colori, forme, ombre. Nessuna funzione cambiata. ===== */
 :root{--t-fondo:#0F1D0E;--t-card:#1A2F18;--t-card2:#22401F;--t-acc:#E3A93C;--t-acc2:#B07A1A;--t-testo:#F4F1E8;--t-testo2:#FFE680;--t-alone:#1D3A1A;--t-linea:rgba(255,255,255,0.10);}
@@ -407,10 +422,19 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <div class="stat-card"><div class="num" id="statInterventi">0</div><div class="label">Interventi</div></div>
     <div class="stat-card total"><div class="num" id="statTot">0</div><div class="label">Totale</div></div>
   </div>
+  <div class="stat-card" onclick="vai(&#39;screenPiccioni&#39;)" style="display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 12px;padding:12px;border-color:rgba(120,170,255,0.6);background:rgba(120,170,255,0.08);cursor:pointer;">
+    <div style="font-size:30px;line-height:1;">🕊️</div>
+    <div style="text-align:left;"><div class="num" id="statPiccioniAnno">0</div><div class="label" id="statPiccioniLabel">Piccioni abbattuti nell'anno</div></div>
+  </div>
   <div class="section-title">Nuovo intervento</div>
-  <button class="btn-main" onclick="vai(&#39;screenForm&#39;)">
+  <button class="btn-main" onclick="modoPiccioni=false;vai(&#39;screenForm&#39;)">
     <span class="btn-main-icon">🐦‍⬛</span>
-    <div class="btn-main-text"><strong>Cornacchia / Gazza / Piccione</strong><span>Controllo corvidi e piccioni</span></div>
+    <div class="btn-main-text"><strong>Cornacchia / Gazza</strong><span>Controllo corvidi</span></div>
+    <span class="btn-main-arrow">›</span>
+  </button>
+  <button class="btn-main" onclick="vai(&#39;screenPiccioni&#39;)" style="border-color:rgba(120,170,255,0.5);">
+    <span class="btn-main-icon">🕊️</span>
+    <div class="btn-main-text"><strong>Piano Piccioni</strong><span>Sopralluoghi e controlli richieste Regione</span></div>
     <span class="btn-main-arrow">›</span>
   </button>
   <button class="btn-main" onclick="vai(&#39;screenIbis&#39;)" style="border-color:rgba(74,140,63,0.4);">
@@ -447,8 +471,16 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
 <!-- FORM -->
 <div class="screen" id="screenForm">
   <div class="form-header">
-    <button class="btn-back" aria-label="Indietro" onclick="vai(&#39;screenHome&#39;)">‹</button>
-    <div class="form-header-title"><span>Registrazione</span>Nuovo Intervento</div>
+    <button class="btn-back" aria-label="Indietro" onclick="vai(modoPiccioni?&#39;screenPiccioni&#39;:&#39;screenHome&#39;)">‹</button>
+    <div class="form-header-title" id="fTitolo"><span>Registrazione</span>Nuovo Intervento</div>
+  </div>
+  <div id="fPraticaBox" style="display:none;">
+    <div class="form-divider">🕊️ Pratica Regione (piano piccioni)</div>
+    <div class="form-group">
+      <label class="form-label">Azienda / pratica <span class="req">*</span></label>
+      <select class="form-select" id="fPratica" onchange="scegliPraticaControllo()"><option value="">— Caricamento... —</option></select>
+      <div class="picc-info" id="fPraticaInfo"></div>
+    </div>
   </div>
   <div class="form-divider">📋 Dati generali</div>
   <div class="form-group">
@@ -598,6 +630,54 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <textarea class="form-textarea" id="fNote"></textarea>
   </div>
   <button class="btn-submit" onclick="submitForm()">🐦‍⬛ Invia Intervento</button>
+</div>
+
+<!-- PIANO PICCIONI (11/12/2026) -->
+<div class="screen" id="screenPiccioni">
+  <div class="form-header">
+    <button class="btn-back" aria-label="Indietro" onclick="vai(&#39;screenHome&#39;)">‹</button>
+    <div class="form-header-title"><span>Richieste Regione Lombardia</span>Piano Piccioni</div>
+  </div>
+  <button class="btn-main" onclick="vai(&#39;screenSopralluoghi&#39;)">
+    <span class="btn-main-icon">🔍</span>
+    <div class="btn-main-text"><strong>Sopralluogo</strong><span>Richieste da gestire, in ordine di protocollo</span></div>
+    <span class="btn-main-arrow">›</span>
+  </button>
+  <button class="btn-main" onclick="apriControlloPiccioni()">
+    <span class="btn-main-icon">🎯</span>
+    <div class="btn-main-text"><strong>Controllo</strong><span>Registra l'abbattimento in un'azienda autorizzata</span></div>
+    <span class="btn-main-arrow">›</span>
+  </button>
+</div>
+
+<div class="screen" id="screenSopralluoghi">
+  <div class="form-header">
+    <button class="btn-back" aria-label="Indietro" onclick="vai(&#39;screenPiccioni&#39;)">‹</button>
+    <div class="form-header-title"><span>Piano Piccioni</span>Sopralluoghi da fare</div>
+  </div>
+  <div id="listaSopralluoghi"><div class="picc-vuoto">⏳ Caricamento...</div></div>
+</div>
+
+<div class="screen" id="screenGestisci">
+  <div class="form-header">
+    <button class="btn-back" aria-label="Indietro" onclick="vai(&#39;screenSopralluoghi&#39;)">‹</button>
+    <div class="form-header-title"><span>Sopralluogo</span>Gestisci richiesta</div>
+  </div>
+  <div class="picc-scheda" id="gScheda"></div>
+  <div class="form-divider">📋 Esito sopralluogo</div>
+  <div class="form-group">
+    <label class="form-label">Data sopralluogo <span class="req">*</span></label>
+    <input type="date" class="form-input" id="gData">
+  </div>
+  <div class="form-group">
+    <label class="picc-scelta" id="gSceltaSi"><input type="radio" name="gEsito" value="SI" onchange="sceltaEsito()"> <span>✅ <strong>Si procede con l'abbattimento</strong><br><small>Ci sono le condizioni di sicurezza</small></span></label>
+    <label class="picc-scelta" id="gSceltaNo"><input type="radio" name="gEsito" value="NO" onchange="sceltaEsito()"> <span>⛔ <strong>Non si procede</strong> all'abbattimento o al controllo<br><small>Scrivi il motivo qui sotto</small></span></label>
+  </div>
+  <div class="form-group" id="gMotivoBox" style="display:none;">
+    <label class="form-label">Motivo <span class="req">*</span></label>
+    <textarea class="form-textarea" id="gMotivo" placeholder="Perché non si procede..."></textarea>
+  </div>
+  <button class="btn-submit" onclick="inviaSopralluogo()">🔍 Invia esito sopralluogo</button>
 </div>
 
 <!-- FORM IBIS SACRO -->
@@ -1983,7 +2063,8 @@ function vai(id){
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
   if(id==='screenHome') loadStats();
-  if(id==='screenForm') initForm();
+  if(id==='screenForm'){ initForm(); applicaModoForm(); }
+  if(id==='screenSopralluoghi') caricaSopralluoghi();
   if(id==='screenIbis') initFormIbis();
   if(id==='screenDaino') initFormDaino();
   if(id==='screenCormorano') initFormCormorano();
@@ -2097,11 +2178,115 @@ function aggiungiAgente(){
   alert('✅ Operatore "'+nome+'" aggiunto!\n\nIl suo codice operatore è: '+pin+'\n\nComunicaglielo: lo inserirà al primo accesso dell\'app sul suo dispositivo.\n\n📋 Il PIN è stato salvato anche sul foglio Google "PIN Agenti" — puoi consultarlo in qualsiasi momento.');
 }
 
+// ============================================================
+// PIANO PICCIONI (11/12/2026) — richieste della Regione dal foglio
+// "RICHIESTE REGIONE PICCIONI": Sopralluogo (lista per protocollo,
+// Gestisci = esito) e Controllo (stesso modulo dei corvidi, specie
+// Piccione domestico, legato a una pratica con esito favorevole).
+// ============================================================
+var modoPiccioni=false, richiestePiccioni=[], praticaInGestione=null;
+function escPicc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function numProt(p){var n=parseFloat(String(p||'').replace(/[^\d.]/g,''));return isNaN(n)?Infinity:n;}
+function caricaRichiestePiccioni(){
+  return gsGet('richiestePiccioni').then(function(d){
+    if(!d||!d.richieste) throw new Error((d&&d.message)||'risposta vuota');
+    richiestePiccioni=d.richieste; return richiestePiccioni;
+  });
+}
+function caricaSopralluoghi(){
+  var box=document.getElementById('listaSopralluoghi');
+  box.innerHTML='<div class="picc-vuoto">⏳ Caricamento richieste...</div>';
+  caricaRichiestePiccioni().then(function(lista){
+    var daFare=lista.filter(function(r){return !r.dataSopralluogo;});
+    daFare.sort(function(a,b){return numProt(a.protocollo)-numProt(b.protocollo);});
+    if(!daFare.length){box.innerHTML='<div class="picc-vuoto">✅ Nessuna richiesta da gestire</div>';return;}
+    box.innerHTML='<div class="section-title">'+daFare.length+' richieste da gestire — la prima è la più vecchia</div>'+daFare.map(function(r){
+      var tel=String(r.tel||'').replace(/[^\d+]/g,'');
+      return '<div class="picc-riga"><div class="picc-riga-testo"><strong>'+escPicc(r.richiedente)+'</strong>'+
+        '📍 '+escPicc(r.comune)+'<br>'+(tel?'📞 <a href="tel:'+escPicc(tel)+'">'+escPicc(r.tel)+'</a>':'📞 —')+
+        '<div class="picc-prot">Prot. '+escPicc(r.protocollo)+(r.dataProt?' del '+escPicc(r.dataProt):'')+'</div></div>'+
+        '<button class="picc-btn" onclick="apriGestisci('+r.riga+')">Gestisci</button></div>';
+    }).join('');
+  }).catch(function(e){
+    if(e&&e.status==='error') return;
+    box.innerHTML='<div class="picc-vuoto">⚠️ Impossibile caricare le richieste ('+escPicc(e&&e.message||e)+')<br><br><button class="picc-btn" onclick="caricaSopralluoghi()">Riprova</button></div>';
+  });
+}
+function apriGestisci(riga){
+  var r=richiestePiccioni.filter(function(x){return x.riga===riga;})[0];
+  if(!r) return;
+  praticaInGestione=r;
+  var campi=[['Protocollo',r.protocollo+(r.dataProt?' del '+r.dataProt:'')],['Richiedente',r.richiedente],['Azienda',r.azienda],
+    ['Indirizzo',[r.via,r.cap,r.comune].filter(Boolean).join(' - ')],['Telefono',r.tel],['Mail',r.mail],['ATC',r.atc],
+    ['Mezzi prevenzione',r.mezzi],['Struttura',r.struttura],['Mappali',r.mappali],['Coltura',r.coltura],['Note Regione',r.note]];
+  var tel=String(r.tel||'').replace(/[^\d+]/g,'');
+  document.getElementById('gScheda').innerHTML=campi.filter(function(c){return c[1];}).map(function(c){return '<b>'+c[0]+':</b> '+escPicc(c[1]);}).join('<br>')+
+    (tel?'<br><br><a class="picc-btn" style="display:inline-block;text-decoration:none;" href="tel:'+escPicc(tel)+'">📞 Chiama</a>':'');
+  var oggi=new Date(), loc=new Date(oggi.getTime()-oggi.getTimezoneOffset()*60000);
+  document.getElementById('gData').value=loc.toISOString().slice(0,10);
+  document.querySelectorAll('input[name="gEsito"]').forEach(function(x){x.checked=false;});
+  document.getElementById('gMotivo').value='';
+  sceltaEsito();
+  vai('screenGestisci');
+}
+function sceltaEsito(){
+  var v=(document.querySelector('input[name="gEsito"]:checked')||{}).value||'';
+  document.getElementById('gSceltaSi').classList.toggle('sel',v==='SI');
+  document.getElementById('gSceltaNo').classList.toggle('sel',v==='NO');
+  document.getElementById('gMotivoBox').style.display=v==='NO'?'block':'none';
+}
+async function inviaSopralluogo(){
+  var r=praticaInGestione; if(!r) return;
+  var data=document.getElementById('gData').value;
+  var esito=(document.querySelector('input[name="gEsito"]:checked')||{}).value||'';
+  var motivo=document.getElementById('gMotivo').value.trim();
+  if(!data){toast('Inserisci la data del sopralluogo',true);return;}
+  if(!esito){toast('Scegli: si procede o non si procede',true);return;}
+  if(esito==='NO'&&!motivo){toast('Scrivi il motivo per cui non si procede',true);return;}
+  var nomeOp=(window.nomeOperatoreGoogle||localStorage.getItem('corvidi_nome_google')||'');
+  var payload={tipo:'SOPRALLUOGO_PICCIONI',riga:r.riga,protocollo:r.protocollo,comune:r.comune,data:data,esito:esito,motivo:motivo,inseritoDa:nomeOp};
+  var ok=await inviaScheda(payload,function(){return '✅ Sopralluogo registrato sul foglio Regione (prot. '+r.protocollo+')';});
+  if(!ok) return;
+  praticaInGestione=null;
+  vai('screenSopralluoghi');
+}
+function apriControlloPiccioni(){ modoPiccioni=true; vai('screenForm'); }
+function applicaModoForm(){
+  var box=document.getElementById('fPraticaBox');
+  ['sCorn','sCornN','sGazz','sGhia'].forEach(function(id){document.getElementById(id).style.display=modoPiccioni?'none':'';});
+  document.getElementById('sPicc').style.display=modoPiccioni?'':'none';   // il piccione ora si registra solo dal Piano Piccioni
+  document.getElementById('fTitolo').innerHTML=modoPiccioni?'<span>Piano Piccioni</span>Controllo Piccioni':'<span>Registrazione</span>Nuovo Intervento';
+  box.style.display=modoPiccioni?'block':'none';
+  if(!modoPiccioni){ if(specie==='PICCIONE DOMESTICO') setSpecie(''); return; }
+  setSpecie('PICCIONE DOMESTICO');
+  var sel=document.getElementById('fPratica');
+  sel.innerHTML='<option value="">— Caricamento... —</option>';
+  document.getElementById('fPraticaInfo').textContent='';
+  caricaRichiestePiccioni().then(function(lista){
+    var ok=lista.filter(function(r){return /^FAVOREVOLE/i.test(r.esito||'');});
+    ok.sort(function(a,b){return numProt(a.protocollo)-numProt(b.protocollo);});
+    sel.innerHTML='<option value="">'+(ok.length?'— Scegli l\'azienda —':'— Nessuna pratica con sopralluogo favorevole —')+'</option>'+ok.map(function(r){
+      return '<option value="'+r.riga+'">'+escPicc(r.richiedente+' – '+r.comune+' (prot. '+r.protocollo+')')+'</option>';
+    }).join('');
+  }).catch(function(e){ if(!(e&&e.status==='error')) sel.innerHTML='<option value="">⚠️ Richieste non caricate: torna indietro e riprova</option>'; });
+}
+function praticaScelta(){
+  var v=parseInt(document.getElementById('fPratica').value,10);
+  return richiestePiccioni.filter(function(r){return r.riga===v;})[0]||null;
+}
+function scegliPraticaControllo(){
+  var r=praticaScelta(), info=document.getElementById('fPraticaInfo');
+  if(!r){info.textContent='';return;}
+  document.getElementById('fComune').value=r.comune||'';
+  if(!document.getElementById('fViaLocalita').value) document.getElementById('fViaLocalita').value=r.via||'';
+  info.textContent='Controlli già fatti: '+(r.controlli.length?r.controlli.join(', '):'nessuno')+' — abbattuti finora: '+(r.abbattuti||0);
+}
+
 // FORM CORVIDI
 function setSpecie(val){
   specie=val;
-  ['sCorn','sGazz','sPicc'].forEach(function(id){document.getElementById(id).classList.remove('active');});
-  var map={'CORNACCHIA GRIGIA':'sCorn','GAZZA':'sGazz','PICCIONE':'sPicc'};
+  ['sCorn','sCornN','sGazz','sGhia','sPicc'].forEach(function(id){document.getElementById(id).classList.remove('active');});
+  var map={'CORNACCHIA GRIGIA':'sCorn','CORNACCHIA NERA':'sCornN','GAZZA':'sGazz','GHIANDAIA':'sGhia','PICCIONE DOMESTICO':'sPicc'};
   if(map[val]) document.getElementById(map[val]).classList.add('active');
 }
 
@@ -2176,6 +2361,12 @@ async function submitForm(){
   var capi=document.getElementById('fCapi').value;
   if(!data||!ora||!cognome||!comune||!specie||!qualifica||!scopo||!mezzi||!destinazione){toast('Seleziona operatore e compila tutti i campi obbligatori',true);return;}
   if(!capi||parseInt(capi)<1){toast('Inserisci il numero di capi abbattuti',true);return;}
+  var pratica=null;
+  if(modoPiccioni){
+    pratica=praticaScelta();
+    if(!pratica){toast('Scegli l\'azienda / pratica della Regione',true);return;}
+    if(specie!=='PICCIONE DOMESTICO'){toast('Nel piano piccioni la specie è Piccione domestico',true);return;}
+  }
   var nome=nuovoCacciatore?document.getElementById('fNuovoNome').value.trim():document.getElementById('fNome').value.trim();
   var cf=nuovoCacciatore?document.getElementById('fNuovoCF').value.trim():document.getElementById('fCF').value.trim();
   var emailOp=nuovoCacciatore?(document.getElementById('fNuovaEmail')?document.getElementById('fNuovaEmail').value.trim():''):(document.getElementById('fEmail')?document.getElementById('fEmail').value.trim():'');
@@ -2202,9 +2393,11 @@ async function submitForm(){
     visti:document.getElementById('fVisti').value||'',
     capi:parseInt(capi),destinazione,note:document.getElementById('fNote').value.trim()
   };
-  var okInvio=await inviaScheda(payload,function(d){return '✅ Intervento registrato! ('+(d.codice||'')+')';});
+  if(pratica){ payload.praticaRiga=pratica.riga; payload.praticaProt=pratica.protocollo; payload.praticaRichiedente=pratica.richiedente; }
+  var okInvio=await inviaScheda(payload,function(d){return '✅ Intervento registrato! ('+(d.codice||'')+')'+(pratica?(d.notaPratica?' ⚠️ '+d.notaPratica:' + data controllo sul foglio Regione'):'');});
   if(!okInvio) return;
-  resetForm();vai('screenHome');
+  var tornaA=modoPiccioni?'screenPiccioni':'screenHome';
+  resetForm();vai(tornaA);
 }
 
 function resetForm(){
@@ -2213,7 +2406,7 @@ function resetForm(){
   nuovoCacciatore=false;
   document.getElementById('fCapi').value='';document.getElementById('fScopo').value='';document.getElementById('fMezzi').value='';document.getElementById('fDestinazione').value='';
   document.getElementById('gpsStatus').textContent='Tocca "Rileva" per acquisire la posizione';document.getElementById('gpsStatusLink').style.display='none';document.getElementById('codiceGabbiaGroup').style.display='none';
-  ['sCorn','sGazz','sPicc','qCacc','qGuar','qProv'].forEach(function(id){document.getElementById(id).classList.remove('active');});
+  ['sCorn','sCornN','sGazz','sGhia','sPicc','qCacc','qGuar','qProv'].forEach(function(id){document.getElementById(id).classList.remove('active');});
   specie='';qualifica='';corvidiSel=[];renderAgenti();
 }
 
@@ -2734,10 +2927,11 @@ async function loadStats(){
     var d=await gsGet('statsCorvidi');
     if(d&&d.status==='error') throw new Error(d.message||'Errore del server');
     document.getElementById('statMese').textContent=d.mese??0;document.getElementById('statAnno').textContent=d.anno??0;document.getElementById('statInterventi').textContent=d.interventi??0;document.getElementById('statTot').textContent=d.tot??0;
+    document.getElementById('statPiccioniAnno').textContent=d.piccioniAnno??0;document.getElementById('statPiccioniLabel').textContent='Piccioni abbattuti nel '+new Date().getFullYear()+((d.piccioniOggi||0)>0?' (oggi +'+d.piccioniOggi+')':'');
     _tentativiStats=0; if(avviso) avviso.style.display='none';
   }catch(e){
     if(e&&e.senzaToken) return;   // non ancora autenticato: nessun avviso, si riprova dopo il login
-    ['statMese','statAnno','statInterventi','statTot'].forEach(function(id){document.getElementById(id).textContent='—';});
+    ['statMese','statAnno','statInterventi','statTot','statPiccioniAnno'].forEach(function(id){document.getElementById(id).textContent='—';});
     var motivo=(e&&e.name==='AbortError')?'il server non ha risposto in tempo':(e&&e.message&&e.message!=='Accesso non autorizzato'?e.message:(e&&e.message==='Accesso non autorizzato'?'accesso Google scaduto: accedi di nuovo':'connessione assente o risposta non valida'));
     if(avviso){avviso.style.display='block';avviso.innerHTML='⚠️ Dati non caricati: '+htmlEsc(motivo)+' <button onclick="loadStats()" style="margin-left:8px;padding:6px 12px;border-radius:8px;border:1px solid #ffeb3b;background:transparent;color:#ffeb3b;font-weight:700;">🔄 Riprova</button>';}
     if(_tentativiStats<2 && !(e&&e.message==='Accesso non autorizzato')){_tentativiStats++;setTimeout(loadStats,4000);}
