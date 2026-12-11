@@ -2371,6 +2371,10 @@ async function submitForm(){
   if(!capi||parseInt(capi)<1){toast('Inserisci il numero di capi abbattuti',true);return;}
   var pratica=null;
   if(modoPiccioni){
+    var emChk=nuovoCacciatore?(document.getElementById('fNuovaEmail')?document.getElementById('fNuovaEmail').value.trim():''):(document.getElementById('fEmail')?document.getElementById('fEmail').value.trim():'');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emChk)){toast('Piano Piccioni: scrivi l\'email del cacciatore (serve per l\'esenzione)',true);return;}
+  }
+  if(modoPiccioni){
     pratica=praticaScelta();
     if(!pratica){toast('Scegli l\'azienda / pratica della Regione',true);return;}
     if(specie!=='PICCIONE DOMESTICO'){toast('Nel piano piccioni la specie è Piccione domestico',true);return;}
@@ -2399,7 +2403,8 @@ async function submitForm(){
     specie,scopo,usoSuolo:document.getElementById('fUsoSuolo').value.trim(),
     mezzi,codiceGabbia:document.getElementById('fCodiceGabbia').value.trim(),
     visti:document.getElementById('fVisti').value||'',
-    capi:parseInt(capi),destinazione,note:document.getElementById('fNote').value.trim()
+    capi:parseInt(capi),destinazione,note:document.getElementById('fNote').value.trim(),
+    email:emailOp
   };
   if(pratica){ payload.praticaRiga=pratica.riga; payload.praticaProt=pratica.protocollo; payload.praticaRichiedente=pratica.richiedente; }
   var okInvio=await inviaScheda(payload,function(d){return '✅ Intervento registrato! ('+(d.codice||'')+')'+(pratica?(d.notaPratica?' ⚠️ '+d.notaPratica:' + data controllo sul foglio Regione'):'');});
