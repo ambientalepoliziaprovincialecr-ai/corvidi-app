@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1c2b1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,13 +107,15 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.7);}
 .modal-overlay.show{display:flex;}
 .btn-mappa{width:100%;margin-top:8px;padding:11px 14px;background:rgba(74,140,63,0.15);border:1px solid rgba(74,140,63,0.4);border-radius:8px;color:#ffeb3b;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
 .gps-link{font-size:12px;color:#ffeb3b;margin-top:6px;display:none;}
-#mapModal{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:10000;display:none;flex-direction:column;}
+#mapModal{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;background:rgba(0,0,0,0.9);z-index:10000;display:none;flex-direction:column;}
 .map-header{padding:12px 16px;background:#0f1f0d;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--oro);}
 .map-header span{font-family:'Bebas Neue',sans-serif;letter-spacing:2px;font-size:16px;color:var(--crema);}
 .map-close{background:none;border:none;color:var(--crema);font-size:26px;cursor:pointer;padding:0 8px;}
 .map-hint{padding:6px 12px;background:#0f1f0d;font-family:'Barlow Condensed',sans-serif;font-size:12px;color:rgba(255,235,59,0.92);text-align:center;}
 #leafletMap{flex:1;width:100%;}
-.map-footer{padding:10px 12px;background:#0f1f0d;display:flex;gap:8px;}
+.map-footer{padding:10px 12px calc(14px + env(safe-area-inset-bottom));background:#0f1f0d;display:flex;gap:8px;flex:none;}
+.map-coord{padding:6px 12px;background:#0f1f0d;font-size:13px;color:#F4F1E8;text-align:center;flex:none;}
+.map-ok-top{background:var(--verde);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer;margin-left:auto;margin-right:8px;}
 .map-footer button{flex:1;padding:13px 8px;border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;cursor:pointer;}
 .map-mia{background:rgba(255,255,255,0.12);color:#ffeb3b;}
 .map-confirm{background:var(--verde);color:#fff;}
@@ -565,7 +567,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
     <button type="button" class="btn-mappa" onclick="apriMappa('fGpsLat','fGpsLon','gpsStatus')">🛰️ Controlla / correggi il punto sulla mappa</button>
     <div class="gps-status" id="gpsStatus">Tocca "Rileva" per acquisire la posizione</div>
-    <a href="#" target="_blank" rel="noopener" class="gps-link" id="gpsStatusLink">🗺️ Apri in Google Maps</a>
+    <a href="#" target="_blank" rel="noopener" class="gps-link" id="gpsStatusLink">🗺️ Vedi in Google Maps (solo per guardare)</a>
   </div>
   <div class="form-divider">🎯 Dati intervento</div>
   <div class="form-group">
@@ -715,7 +717,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
     <button type="button" class="btn-mappa" onclick="apriMappa('iGpsLat','iGpsLon','iGpsStatus')">🛰️ Controlla / correggi il punto sulla mappa</button>
     <div class="gps-status" id="iGpsStatus">Tocca "Rileva" per acquisire la posizione</div>
-    <a href="#" target="_blank" rel="noopener" class="gps-link" id="iGpsStatusLink">🗺️ Apri in Google Maps</a>
+    <a href="#" target="_blank" rel="noopener" class="gps-link" id="iGpsStatusLink">🗺️ Vedi in Google Maps (solo per guardare)</a>
   </div>
 
   <div class="form-divider">🎯 Dati abbattimento</div>
@@ -1295,7 +1297,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
     <button type="button" class="btn-mappa" onclick="apriMappa('scGpsN','scGpsE','scGpsStatus')">🛰️ Controlla / correggi il punto sulla mappa</button>
     <div class="gps-status" id="scGpsStatus">Tocca "Rileva" per acquisire la posizione</div>
-    <a href="#" target="_blank" rel="noopener" class="gps-link" id="scGpsStatusLink">🗺️ Apri in Google Maps</a>
+    <a href="#" target="_blank" rel="noopener" class="gps-link" id="scGpsStatusLink">🗺️ Vedi in Google Maps (solo per guardare)</a>
   </div>
   <div class="form-group">
     <label class="form-label">Meteo</label>
@@ -2084,6 +2086,7 @@ function initForm(){
   var oggi=new Date();
   var loc=new Date(oggi.getTime()-oggi.getTimezoneOffset()*60000);
   document.getElementById('fData').value=loc.toISOString().slice(0,10);
+  document.getElementById('fOra').value=loc.toISOString().slice(11,16);   // ora di apertura del modulo (si puo' cambiare)
 }
 
 // AGENTI
@@ -3211,14 +3214,20 @@ function apriMappa(latId,lonId,stId){
       leafletMapInstance=L.map('leafletMap').setView(start,c?18:12);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19}).addTo(leafletMapInstance);
       leafletMarker=L.marker(start,{draggable:true}).addTo(leafletMapInstance);
-      leafletMapInstance.on('click',function(e){leafletMarker.setLatLng(e.latlng);});
+      leafletMapInstance.on('click',function(e){leafletMarker.setLatLng(e.latlng);mostraCoordMappa();});
+      leafletMarker.on('move',mostraCoordMappa);
     } else {
       leafletMapInstance.invalidateSize();
       leafletMapInstance.setView(start,c?18:12);
       leafletMarker.setLatLng(start);
     }
+    mostraCoordMappa();
     if(!c) mappaMiaPosizione();   // nessuna coordinata: parte dalla posizione del telefono
   },150);
+}
+function mostraCoordMappa(){
+  var el=document.getElementById('mapCoord'); if(!el||!leafletMarker) return;
+  var p=leafletMarker.getLatLng(); el.textContent='📍 Punto scelto: '+p.lat.toFixed(6)+' , '+p.lng.toFixed(6);
 }
 function mappaMiaPosizione(){
   if(!navigator.geolocation||!leafletMapInstance) return;
@@ -3233,9 +3242,10 @@ function confermaPosizioneMappa(){
   var pos=leafletMarker.getLatLng();
   document.getElementById(mapTarget.lat).value=pos.lat.toFixed(6);
   document.getElementById(mapTarget.lon).value=pos.lng.toFixed(6);
-  document.getElementById(mapTarget.st).textContent='✅ Punto confermato sulla mappa';
+  document.getElementById(mapTarget.st).textContent='✅ Punto inserito dalla mappa';
   aggiornaLinkMaps(mapTarget.lat,mapTarget.lon,mapTarget.st);
   chiudiMappa();
+  toast('✅ Punto GPS inserito');
 }
 
 syncPinMapDaSheet().then(checkLogin);
@@ -3247,13 +3257,15 @@ caricaCacciatoriDalFoglio();
 <div id="mapModal">
   <div class="map-header">
     <span>🛰️ Punto dell'intervento</span>
-    <button type="button" class="map-close" onclick="chiudiMappa()">×</button>
+    <button type="button" class="map-ok-top" onclick="confermaPosizioneMappa()">✅ Usa punto</button>
+    <button type="button" class="map-close" aria-label="Chiudi senza salvare" onclick="chiudiMappa()">×</button>
   </div>
-  <div class="map-hint">Tocca la mappa o trascina il segnaposto sul punto esatto, poi conferma</div>
+  <div class="map-hint">1) Tocca la mappa: il segnaposto blu va lì &nbsp;2) Trascinalo se serve &nbsp;3) Premi <b>✅ USA QUESTO PUNTO</b></div>
   <div id="leafletMap"></div>
+  <div class="map-coord" id="mapCoord">—</div>
   <div class="map-footer">
     <button type="button" class="map-mia" onclick="mappaMiaPosizione()">📍 La mia posizione</button>
-    <button type="button" class="map-confirm" onclick="confermaPosizioneMappa()">✅ Conferma punto</button>
+    <button type="button" class="map-confirm" onclick="confermaPosizioneMappa()">✅ Usa questo punto</button>
   </div>
 </div>
 
