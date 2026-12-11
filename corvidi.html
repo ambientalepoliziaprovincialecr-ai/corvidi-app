@@ -2358,6 +2358,16 @@ function normalizzaCoppiaGps(latTxt,lonTxt){
   return {lat:lat.toFixed(6),lon:lon.toFixed(6)};
 }
 
+// 11/12/2026: ogni cacciatore DEVE avere cognome, nome, codice fiscale ed email
+// (servono per l'esenzione). Solo la Polizia Provinciale e' esentata da CF ed email.
+function erroreCacciatore(chi,cog,nom,cf,email,qual){
+  cog=String(cog||'').trim(); nom=String(nom||'').trim(); cf=String(cf||'').trim().toUpperCase(); email=String(email||'').trim();
+  if(!cog||!nom) return chi+': scrivi cognome e nome';
+  if(String(qual||'').toUpperCase().indexOf('POLIZIA')!==-1) return '';
+  if(!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(cf)) return chi+' ('+cog.toUpperCase()+'): codice fiscale mancante o sbagliato (16 caratteri)';
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return chi+' ('+cog.toUpperCase()+'): email mancante o sbagliata';
+  return '';
+}
 async function submitForm(){
   var data=document.getElementById('fData').value;
   var ora=document.getElementById('fOra').value;
@@ -2370,17 +2380,19 @@ async function submitForm(){
   if(!data||!ora||!cognome||!comune||!specie||!qualifica||!scopo||!mezzi||!destinazione){toast('Seleziona operatore e compila tutti i campi obbligatori',true);return;}
   if(!capi||parseInt(capi)<1){toast('Inserisci il numero di capi abbattuti',true);return;}
   var pratica=null;
-  if(modoPiccioni){
-    var emChk=nuovoCacciatore?(document.getElementById('fNuovaEmail')?document.getElementById('fNuovaEmail').value.trim():''):(document.getElementById('fEmail')?document.getElementById('fEmail').value.trim():'');
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emChk)){toast('Piano Piccioni: scrivi l\'email del cacciatore (serve per l\'esenzione)',true);return;}
-  }
+  var errCac=erroreCacciatore('Cacciatore',cognome,
+    nuovoCacciatore?document.getElementById('fNuovoNome').value:document.getElementById('fNome').value,
+    nuovoCacciatore?document.getElementById('fNuovoCF').value:document.getElementById('fCF').value,
+    nuovoCacciatore?(document.getElementById('fNuovaEmail')?document.getElementById('fNuovaEmail').value:''):document.getElementById('fEmail').value,
+    qualifica);
+  if(errCac){toast(errCac,true);return;}
   if(modoPiccioni){
     pratica=praticaScelta();
     if(!pratica){toast('Scegli l\'azienda / pratica della Regione',true);return;}
     if(specie!=='PICCIONE DOMESTICO'){toast('Nel piano piccioni la specie è Piccione domestico',true);return;}
   }
   var nome=nuovoCacciatore?document.getElementById('fNuovoNome').value.trim():document.getElementById('fNome').value.trim();
-  var cf=nuovoCacciatore?document.getElementById('fNuovoCF').value.trim():document.getElementById('fCF').value.trim();
+  var cf=(nuovoCacciatore?document.getElementById('fNuovoCF').value.trim():document.getElementById('fCF').value.trim()).toUpperCase();
   var emailOp=nuovoCacciatore?(document.getElementById('fNuovaEmail')?document.getElementById('fNuovaEmail').value.trim():''):(document.getElementById('fEmail')?document.getElementById('fEmail').value.trim():'');
   if(nuovoCacciatore&&nome&&!cacciatori.some(function(c){return c.cognome.toUpperCase()===cognome.toUpperCase()&&c.nome.toUpperCase()===nome.toUpperCase();})){
     cacciatori.push({cognome:cognome,nome:nome,cf:cf,email:emailOp});
@@ -2521,6 +2533,13 @@ async function submitIbis(){
   if(!data||!comune||!metodo||!munizionamento||!destinazione){toast('Compila tutti i campi obbligatori',true);return;}
   if(!abbattuti||parseInt(abbattuti)<0){toast('Inserisci il numero di individui abbattuti',true);return;}
   if(!op1Cognome||!op1Nome||!op1Qual){toast('Operatore 1 obbligatorio (qualifica, cognome, nome)',true);return;}
+  for(var nI=1;nI<=4;nI++){
+    var cI=document.getElementById('iOp'+nI+'Cognome').value, mI=document.getElementById('iOp'+nI+'Nome').value;
+    if(nI>1&&!cI.trim()&&!mI.trim()) continue;
+    if(nI>1&&!document.getElementById('iOp'+nI+'Qual').value){toast('Operatore '+nI+': scegli la qualifica',true);return;}
+    var eI=erroreCacciatore('Operatore '+nI,cI,mI,document.getElementById('iOp'+nI+'CF').value,document.getElementById('iOp'+nI+'Email').value,document.getElementById('iOp'+nI+'Qual').value);
+    if(eI){toast(eI,true);return;}
+  }
 
   var dd=new Date(data+'T00:00:00');
   var giorno=dd.getDate(), mese=dd.getMonth()+1, anno=dd.getFullYear();
@@ -2531,7 +2550,7 @@ async function submitIbis(){
     var nom=document.getElementById('iOp'+n+'Nome').value.trim();
     if(cog && nom){
       var exists=cacciatori.some(function(c){return c.cognome.toUpperCase()===cog.toUpperCase()&&c.nome.toUpperCase()===nom.toUpperCase();});
-      if(!exists){cacciatori.push({cognome:cog.toUpperCase(),nome:nom.toUpperCase(),cf:'',email:''});}
+      if(!exists){cacciatori.push({cognome:cog.toUpperCase(),nome:nom.toUpperCase(),cf:document.getElementById('iOp'+n+'CF').value.trim().toUpperCase(),email:document.getElementById('iOp'+n+'Email').value.trim().toLowerCase()});}
     }
   }
   cacciatori.sort(function(a,b){return a.cognome.localeCompare(b.cognome);});
@@ -2554,6 +2573,10 @@ async function submitIbis(){
     op2Qual:document.getElementById('iOp2Qual').value, op2Nome:document.getElementById('iOp2Nome').value.trim().toUpperCase(), op2Cognome:document.getElementById('iOp2Cognome').value.trim().toUpperCase(),
     op3Qual:document.getElementById('iOp3Qual').value, op3Nome:document.getElementById('iOp3Nome').value.trim().toUpperCase(), op3Cognome:document.getElementById('iOp3Cognome').value.trim().toUpperCase(),
     op4Qual:document.getElementById('iOp4Qual').value, op4Nome:document.getElementById('iOp4Nome').value.trim().toUpperCase(), op4Cognome:document.getElementById('iOp4Cognome').value.trim().toUpperCase(),
+    op1Cf:document.getElementById('iOp1CF').value.trim().toUpperCase(), op1Email:document.getElementById('iOp1Email').value.trim().toLowerCase(),
+    op2Cf:document.getElementById('iOp2CF').value.trim().toUpperCase(), op2Email:document.getElementById('iOp2Email').value.trim().toLowerCase(),
+    op3Cf:document.getElementById('iOp3CF').value.trim().toUpperCase(), op3Email:document.getElementById('iOp3Email').value.trim().toLowerCase(),
+    op4Cf:document.getElementById('iOp4CF').value.trim().toUpperCase(), op4Email:document.getElementById('iOp4Email').value.trim().toLowerCase(),
     inseritoDa:operatoreCorrente
   };
 
@@ -2564,7 +2587,7 @@ async function submitIbis(){
 
 function resetFormIbis(){
   ['iLocalita','iGpsLat','iGpsLon','iTipoArma','iOsservati','iAbbattuti','iAnelloMetallo','iAnelloColorato','iNote',
-   'iOp1Cognome','iOp1Nome','iOp2Cognome','iOp2Nome','iOp3Cognome','iOp3Nome','iOp4Cognome','iOp4Nome','iComune'
+   'iOp1Cognome','iOp1Nome','iOp2Cognome','iOp2Nome','iOp3Cognome','iOp3Nome','iOp4Cognome','iOp4Nome','iOp1CF','iOp1Email','iOp2CF','iOp2Email','iOp3CF','iOp3Email','iOp4CF','iOp4Email','iComune'
   ].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   ['iMetodo','iMunizionamento','iAmbiente','iDestinazione','iOp1Qual','iOp2Qual','iOp3Qual','iOp4Qual'].forEach(function(id){document.getElementById(id).value='';});
   ['eGiov','eAdul','eIndet','stSi','stNo'].forEach(function(id){document.getElementById(id).classList.remove('active');});
@@ -2800,6 +2823,13 @@ async function submitScoiattolo(){
   var totale=document.getElementById('scTotaleAbbattuti').value;
   if(!data||!comune){toast('Compila Data e Comune',true);return;}
   if(!inc1Cognome||!inc1Nome){toast('Incaricato 1 obbligatorio (cognome e nome)',true);return;}
+  for(var nS=1;nS<=2;nS++){
+    var cS=document.getElementById('scInc'+nS+'Cognome').value, mS=document.getElementById('scInc'+nS+'Nome').value;
+    if(nS>1&&!cS.trim()&&!mS.trim()) continue;
+    if(!document.getElementById('scQual'+nS).value){toast('Incaricato '+nS+': scegli la qualifica',true);return;}
+    var eS=erroreCacciatore('Incaricato '+nS,cS,mS,document.getElementById('scInc'+nS+'CF').value,document.getElementById('scInc'+nS+'Email').value,document.getElementById('scQual'+nS).value);
+    if(eS){toast(eS,true);return;}
+  }
   if(!specie){toast('Seleziona la specie',true);return;}
   if(!totale||parseInt(totale)<0){toast('Inserisci il totale individui abbattuti',true);return;}
 
@@ -2808,7 +2838,7 @@ async function submitScoiattolo(){
     var nom=document.getElementById('scInc'+n+'Nome').value.trim();
     if(cog && nom){
       var exists=cacciatori.some(function(c){return c.cognome.toUpperCase()===cog.toUpperCase()&&c.nome.toUpperCase()===nom.toUpperCase();});
-      if(!exists){cacciatori.push({cognome:cog.toUpperCase(),nome:nom.toUpperCase(),cf:'',email:''});}
+      if(!exists){cacciatori.push({cognome:cog.toUpperCase(),nome:nom.toUpperCase(),cf:document.getElementById('scInc'+n+'CF').value.trim().toUpperCase(),email:document.getElementById('scInc'+n+'Email').value.trim().toLowerCase()});}
     }
   }
   cacciatori.sort(function(a,b){return a.cognome.localeCompare(b.cognome);});
@@ -2825,6 +2855,10 @@ async function submitScoiattolo(){
     incaricato1:(inc1Cognome+' '+inc1Nome).toUpperCase(), qualifica1:document.getElementById('scQual1').value,
     incaricato2:(document.getElementById('scInc2Cognome').value.trim()+' '+document.getElementById('scInc2Nome').value.trim()).trim().toUpperCase(),
     qualifica2:document.getElementById('scQual2').value,
+    inc1Cognome:inc1Cognome.toUpperCase(), inc1Nome:inc1Nome.toUpperCase(),
+    inc1Cf:document.getElementById('scInc1CF').value.trim().toUpperCase(), inc1Email:document.getElementById('scInc1Email').value.trim().toLowerCase(),
+    inc2Cognome:document.getElementById('scInc2Cognome').value.trim().toUpperCase(), inc2Nome:document.getElementById('scInc2Nome').value.trim().toUpperCase(),
+    inc2Cf:document.getElementById('scInc2CF').value.trim().toUpperCase(), inc2Email:document.getElementById('scInc2Email').value.trim().toLowerCase(),
     numeroOperatori:document.getElementById('scNumeroOperatori').value.trim(), oreTot:document.getElementById('scOreTot').value.trim(),
     localita:document.getElementById('scLocalita').value.trim(), comune:comune.toUpperCase(),
     meteo:document.getElementById('scMeteo').value.trim(), vento:document.getElementById('scVento').value.trim(),
@@ -2843,7 +2877,7 @@ async function submitScoiattolo(){
   resetFormScoiattolo();vai('screenHome');
 }
 function resetFormScoiattolo(){
-  ['scNumeroScheda','scOraInizio','scOraFine','scOre','scInc1Cognome','scInc1Nome','scInc2Cognome','scInc2Nome',
+  ['scNumeroScheda','scOraInizio','scOraFine','scOre','scInc1Cognome','scInc1Nome','scInc2Cognome','scInc2Nome','scInc1CF','scInc1Email','scInc2CF','scInc2Email',
    'scNumeroOperatori','scOreTot','scLocalita','scComune','scMeteo','scVento',
    'scAbbattutiArma','scCatturatiTrappola','scTotaleAbbattuti','scSmaltiti1069','scInfossati','scNonRecuperati',
    'scGpsN','scGpsE','scVistiCallosciurus','scVistiCarolinensis','scVistiRossi','scNote'
