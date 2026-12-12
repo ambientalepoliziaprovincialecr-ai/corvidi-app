@@ -207,19 +207,26 @@ function valoreDaEtichette(labels){
 function apriVisure(){
   var targa = valoreDaEtichette(['Targa', 'Veicolo targato', 'Targa/Telaio']);
   var patente = valoreDaEtichette(['N. patente', 'Numero patente']);
-  var h = '<ol class="passi-visura"><li>Accendi la <b>VPN Cisco</b></li><li>Apri il Portale e fai la visura</li><li>Scarica il PDF</li>' +
+  // 12/12 v18b: sul PC il metodo NUOVO (terminale MCTC) va IN CIMA; il PDF del Portale sotto (prima l'utente vedeva solo il PDF -> cartella Download)
+  var pc = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent), h = '';
+  if (pc) h += '<div style="border:2px solid #1f6feb;border-radius:10px;padding:10px 12px;margin-bottom:16px">' +
+    '<p style="margin:0 0 6px"><b>🖥 VISURA DAL TERMINALE MCTC (metodo nuovo)</b></p>' +
+    '<ol class="passi-visura" style="margin:0 0 8px"><li>Accendi la <b>VPN Cisco</b> e apri l\'icona <b>MCTC Motorizzazione</b> (PuTTY)</li>' +
+    '<li>Fai la visura: <b>INFV</b> (targa), <b>INFP</b> (patente) o <b>NFA</b> (codice fiscale)</li>' +
+    '<li>In PuTTY: <b>tasto destro sulla barra in alto</b> (dove c\'è il titolo) → <b>Copy All to Clipboard</b></li>' +
+    '<li>Torna qui e tocca il bottone blu: i dati vanno da soli nel verbale</li></ol>' +
+    '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>' +
+    '<textarea id="testoMctc" rows="3" style="width:100%;font-family:monospace;font-size:12px;margin-top:6px" placeholder="(se il bottone non legge da solo: incolla qui con Ctrl+V e ripremi il bottone)"></textarea>' +
+    '<button class="btn largo" onclick="apriCodiciCed()">📖 Codici CED (promemoria)</button></div>' +
+    '<p class="nota" style="margin:0 0 6px"><b>Oppure</b> con il PDF del Portale dell\'Automobilista:</p>';
+  h += '<ol class="passi-visura"><li>Accendi la <b>VPN Cisco</b></li><li>Apri il Portale e fai la visura</li><li>Scarica il PDF</li>' +
     '<li>Apri il PDF scaricato (notifica o cartella Download) e tocca <b>Condividi → Verbali PL</b>: torni qui con i dati già nel verbale</li></ol>' +
     '<p class="nota">Oppure torna qui tu e tocca <b>Carica PDF visura</b>.</p>';
-  if (targa) h += '<button class="btn pieno largo" onclick="apriPortale(\'' + esc(targa).replace(/'/g, '') + '\')">🚗 Copia targa ' + esc(targa) + ' e apri Portale</button>';
-  if (patente) h += '<button class="btn pieno largo" onclick="apriPortale(\'' + esc(patente).replace(/'/g, '') + '\')">🪪 Copia patente ' + esc(patente) + ' e apri Portale</button>';
+  if (targa) h += '<button class="btn largo" onclick="apriPortale(\'' + esc(targa).replace(/'/g, '') + '\')">🚗 Copia targa ' + esc(targa) + ' e apri Portale</button>';
+  if (patente) h += '<button class="btn largo" onclick="apriPortale(\'' + esc(patente).replace(/'/g, '') + '\')">🪪 Copia patente ' + esc(patente) + ' e apri Portale</button>';
   h += '<button class="btn largo" onclick="apriPortale(\'\')">🌐 Apri solo il Portale</button>';
-  h += '<button class="btn pieno largo" onclick="$(\'filePdf\').click()">📄 Carica PDF visura (patente o carta di circolazione)</button>';
+  h += '<button class="btn ' + (pc ? '' : 'pieno ') + 'largo" onclick="$(\'filePdf\').click()">📄 Carica PDF visura (patente o carta di circolazione)</button>';
   if (!targa && !patente) h += '<p class="nota">Scrivi prima la targa o il numero di patente nel modulo: il bottone la copia per incollarla nel Portale.</p>';
-  // 08/12: visura fatta a mano nel terminale MCTC (PuTTY) -> Copy All to Clipboard -> incolla qui
-  if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) h += '<p class="nota" style="margin-top:14px"><b>Terminale MCTC (PC):</b> fai la visura in PuTTY, tasto destro sulla barra in alto → <b>Copy All to Clipboard</b>, poi incolla qui sotto.</p>' +
-    '<textarea id="testoMctc" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Incolla qui (Ctrl+V)"></textarea>' +
-    '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>' +
-    '<button class="btn largo" onclick="apriCodiciCed()">📖 Codici CED (promemoria)</button>';
   apriFoglio('Visure Portale Automobilista', h);
 }
 // 08/12: promemoria codici della maschera CED MCTC (guida Soprov "Gestione maschera CED MCTC" + tracciati MCTC)
