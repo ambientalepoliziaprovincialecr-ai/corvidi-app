@@ -1,7 +1,7 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v18b';
+var VERSIONE = 'verbali-v18c';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
 // 05/12 v15: documenti PDF (guide + prontuario 4 MB) in una cache a parte: cambiare DOC solo se cambiano i PDF
