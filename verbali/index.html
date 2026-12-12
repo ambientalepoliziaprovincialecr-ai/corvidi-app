@@ -195,6 +195,7 @@ body.notte .voce .num{color:#fff}
   <h3 id="esitoTitolo">Verbale creato</h3>
   <p id="esitoTesto"></p>
   <button class="btn pieno" id="esitoStampa">🖨 Stampa (PDF)</button>
+  <button class="btn pieno" id="esitoCartaceo">🖨 Stampa formato cartaceo (fronte e retro)</button>
   <button class="btn" id="esitoApri">📤 Apri con Collabora (anche senza linea)</button>
   <button class="btn" id="esitoScarica">⬇️ Salva il .odt nella cartella Download</button>
   <button class="btn" onclick="chiudiEsito()">Chiudi</button>
@@ -220,6 +221,9 @@ body.notte .voce .num{color:#fff}
 <script src="comuni_gdp.js"></script>
 <script src="strumenti.js"></script>
 <script src="stampa.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="cartaceo_dati.js"></script>
+<script src="cartaceo.js"></script>
 <script>
 var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null, ultimoVerbale = null;
 var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -367,8 +371,8 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 17;
-var NOVITA = ['🖨 STAMPA DIRETTA: dopo “Crea verbale” tocca “Stampa (PDF)”: il verbale si apre qui dentro e va alla stampante. Non serve più Collabora (resta solo per quando manca la linea)', '🖨 Mentre stampa l’app tiene lo schermo acceso: non toccare il telefono finché il foglio non è uscito tutto. Consiglio: scegli Bianco e nero', '💶 PagoPA: ora controlla il numero del verbale e non ripete le spese di notifica del verbale prima', '🚪 Nuovo tasto “Esci” in Verbali fatti, per i telefoni usati da più colleghi'];
+var VERSIONE_APP = 18;
+var NOVITA = ['🖨 NUOVO: dopo “Crea verbale” c’è anche “Stampa formato cartaceo”: il verbale esce come il modulo di carta (dati in blu sulle righe). Sul RETRO il QR per il PagoPA e la Relazione di notifica: stampa il foglio 1, rigira il foglio nella stampante e stampa il foglio 2', '📶 Il formato cartaceo si fa dentro il telefono: funziona anche SENZA linea', '🖨 “Stampa (PDF)” di prima resta uguale'];
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -826,6 +830,7 @@ function creaVerbale(){
     var nome = nomeFile(m, dati);
     ultimoFile = new File([blob], nome, {type: 'application/vnd.oasis.opendocument.text'});
     ultimoVerbale = {m: m, dati: dati, nome: nome};
+    $('esitoCartaceo').style.display = cartAdatto(m) ? '' : 'none';
     registraFatto(m, dati, nome);
     try { salvaMemoria(m, dati); salvaControllo(m, dati); } catch(e){}
     try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
@@ -852,6 +857,7 @@ function chiudiEsito(){ $('esito').style.display = 'none'; }
 $('esitoApri').onclick = apriFile;
 $('esitoStampa').onclick = function(){ if (ultimoVerbale) stampaVerbale(ultimoVerbale.m, ultimoVerbale.dati, ultimoVerbale.nome); };
 $('esitoScarica').onclick = scaricaFile;
+$('esitoCartaceo').onclick = function(){ if (ultimoVerbale) stampaCartaceo(ultimoVerbale.m, ultimoVerbale.dati, ultimoVerbale.nome); };
 
 // ── VERBALI FATTI (solo su questo telefono) ──────────
 function trovaValore(m, dati, re){
@@ -924,6 +930,7 @@ function rifaiFatto(i){
   creaOdt(MODULI[v.id], v.dati).then(function(blob){
     ultimoFile = new File([blob], v.file, {type: 'application/vnd.oasis.opendocument.text'});
     ultimoVerbale = {m: MODULI[v.id], dati: v.dati, nome: v.file};
+    $('esitoCartaceo').style.display = cartAdatto(MODULI[v.id]) ? '' : 'none';
     $('esitoTesto').textContent = v.file; $('esito').style.display = 'flex';
   }).catch(function(e){ alert('Errore: ' + e.message); });
 }

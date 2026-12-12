@@ -1,13 +1,13 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v17h';
+var VERSIONE = 'verbali-v18';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
 // 05/12 v15: documenti PDF (guide + prontuario 4 MB) in una cache a parte: cambiare DOC solo se cambiano i PDF
 var DOC = 'verbalidoc-1';
 var DOCS = ['./doc/guida_monopattini.pdf', './doc/guida_sequestro.pdf', './doc/prontuario_cds_2026.pdf', './doc/sb/sospensione_breve_tutte.pdf'].concat(["6", "143", "145", "146", "147", "148", "149", "154", "171", "172", "173", "174", "176", "186-bis", "191"].map(function(a){ return './doc/sb/sospensione_breve_art' + a + '.pdf'; }));
-var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './comuni_gdp.js', './stampa.js', './guida_pagopa.html', './compila_mypay.user.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
+var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './comuni_gdp.js', './stampa.js', './jspdf.umd.min.js', './cartaceo_dati.js', './cartaceo.js', './guida_pagopa.html', './compila_mypay.user.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
 var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
 
 self.addEventListener('install', function(e){
