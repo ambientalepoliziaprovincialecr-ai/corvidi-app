@@ -1,11 +1,12 @@
 // Verbali PL: tiene i file sul telefono per lavorare senza linea.
 // Cambiare VERSIONE quando si aggiornano la pagina, i programmi o moduli.json.
 // Cambiare MODELLI solo quando cambiano modelli1/2/3.zip (22 MB): cosi' gli aggiornamenti normali non li riscaricano.
-var VERSIONE = 'verbali-v18d';
+var VERSIONE = 'verbali-v18e';
 var MODELLI = 'verbalimodelli-1';
 var ZIP = ['./modelli1.zip', './modelli2.zip', './modelli3.zip'];
 // 05/12 v15: documenti PDF (guide + prontuario 4 MB) in una cache a parte: cambiare DOC solo se cambiano i PDF
 var DOC = 'verbalidoc-1';
+var SB = 'sb-2';   // 14/12: cambiare quando cambiano i PDF della sospensione breve
 var DOCS = ['./doc/guida_monopattini.pdf', './doc/guida_sequestro.pdf', './doc/prontuario_cds_2026.pdf', './doc/sb/sospensione_breve_tutte.pdf'].concat(["6", "143", "145", "146", "147", "148", "149", "154", "171", "172", "173", "174", "176", "186-bis", "191"].map(function(a){ return './doc/sb/sospensione_breve_art' + a + '.pdf'; }));
 var FILE = ['./', './index.html', './moduli.json', './jszip.min.js', './pdf.min.js', './pdf.worker.min.js', './visure.js', './ia.js', './accesso.js', './strumenti.js', './comuni_gdp.js', './stampa.js', './jspdf.umd.min.js', './cartaceo_dati.js', './cartaceo.js', './guida_pagopa.html', './compila_mypay.user.js', './manifest.json', './icona192.png', './icona512.png', './guida_monopattini.png', './guida_sequestro.png'];
 var ATTESA_RETE = 3000; // con poca linea, dopo 3 secondi si usa la copia sul telefono
@@ -17,10 +18,15 @@ self.addEventListener('install', function(e){
     // i modelli: se ci sono gia' non si toccano; al primo passaggio dalla v11b si copiano dalla cache vecchia 'verbali-...'
     // (stessi file); se cambia MODELLI si riscaricano dal sito
     // i PDF: se il download non riesce l'app si installa lo stesso, si prendono alla prima apertura
+    // 14/12 v18e: i PDF della sospensione breve cambiati (riquadro BREVE o PREFETTO?): si riscaricano solo quelli (SB), il prontuario resta
     caches.open(DOC).then(function(d){
-      return Promise.all(DOCS.map(function(u){
-        return d.match(u).then(function(gia){ return gia || d.add(new Request(u, {cache: 'reload'})); }).catch(function(){});
-      }));
+      return d.match('./doc/sb/__ver').then(function(v){ return v ? v.text() : ''; }).then(function(ver){
+        var rinnova = (ver !== SB), tuttiOk = true;
+        return Promise.all(DOCS.map(function(u){
+          var vecchio = rinnova && u.indexOf('/sb/') >= 0;
+          return (vecchio ? Promise.resolve(null) : d.match(u)).then(function(gia){ return gia || d.add(new Request(u, {cache: 'reload'})); }).catch(function(){ tuttiOk = false; });
+        })).then(function(){ if (rinnova && tuttiOk) return d.put('./doc/sb/__ver', new Response(SB)); });
+      });
     }),
     caches.open(MODELLI).then(function(m){
       return caches.keys().then(function(nomi){
