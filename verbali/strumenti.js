@@ -18,8 +18,16 @@ function apriMyPay(json, soloChrome){
     location.href = 'intent:' + url + '#Intent;package=org.mozilla.firefox;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
     return;
   }
+  // 14/12 v18d: sul PC dell'ufficio (kit "PAGOPA FIREFOX" installato) MyPay si apre in FIREFOX col protocollo verbalipagopa:
+  if (pagopaFirefox() && !/Firefox\//.test(navigator.userAgent)) { location.href = 'verbalipagopa:' + url; return; }
   window.open(url, '_blank');
 }
+function pcFisso(){ return !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); }
+function pagopaFirefox(){ try { return pcFisso() && localStorage.getItem('pagopa_firefox') === '1'; } catch(e){ return false; } }
+function cambiaPagopaFirefox(on){ try { localStorage.setItem('pagopa_firefox', on ? '1' : '0'); } catch(e){} }
+// il kit apre l'app con ?pagopa=firefox: si accende da solo e l'indirizzo torna pulito
+(function(){ try { var m = location.search.match(/[?&]pagopa=(firefox|chrome)/); if (!m) return;
+  cambiaPagopaFirefox(m[1] === 'firefox'); history.replaceState(null, '', location.pathname + location.hash); } catch(e){} })();
 var traccePortale = {};
 
 function oggiISO(){ var d = new Date(); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
@@ -462,6 +470,7 @@ function apriPagoPA(){
     h += '<button class="btn pieno largo" style="margin-top:8px" onclick="apriMyPay(this.dataset.d)" data-d="' + esc(JSON.stringify(dati)) + '">💶 MyPay ' + v[1] + ' - € ' + fmt(tot) + (spese ? ' (di cui spese € ' + fmt(spese) + ')' : '') + '</button>';
     if (/Android/i.test(navigator.userAgent)) h += '<button class="btn piccolo" style="margin-top:4px" onclick="apriMyPay(this.dataset.d, true)" data-d="' + esc(JSON.stringify(dati)) + '">oppure apri in Chrome (segnalibro PagoPA compila)</button>';
   });
+  if (pcFisso()) h += '<label class="nota" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox"' + (pagopaFirefox() ? ' checked' : '') + ' onchange="cambiaPagopaFirefox(this.checked)"> Apri MyPay in <b>Firefox</b> (solo PC con il kit "PagoPA Firefox" installato)</label>';
   h += '<details style="margin-top:12px"><summary><b>Dati da copiare a mano</b> (se il segnalibro non c\'è)</summary>';
   h += riga('Nome e Cognome / Ragione sociale', nome.toUpperCase()) + riga('Codice Fiscale / Partita IVA', cf) + riga('Email', PAGOPA_EMAIL);
   [[i5, 'entro 5 giorni'], [i60, 'entro 60 giorni']].forEach(function(v){
