@@ -408,6 +408,11 @@ function stampaCartaceo(){
   Promise.resolve().then(function(){
     var D = cartTestiCorretti();
     var file = new File([cartPdf(D)], cartNome(cartCorrente.nome), {type: 'application/pdf'});
+    if (b && window.ATTI && ATTI.lista.length) b.textContent = '⏳ Preparo verbale e atti collegati (10-20 secondi)...';
+    return window.attiUnisci ? attiUnisci(file, cartCorrente.nome) : {file: file, avviso: ''};   // v19b: atti collegati in fondo
+  }).then(function(r){
+    var file = r.file;
+    if (r.avviso) alert(r.avviso);
     STAMPA.pdf = file; STAMPA.nome = file.name;
     chiudiEsito();
     apriPdf(URL.createObjectURL(file), file.name, true);

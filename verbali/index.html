@@ -55,6 +55,16 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .campo textarea{min-height:90px;resize:vertical}
 .campo input[type=text],.campo textarea{text-transform:uppercase}
 #esitoTesti{margin:4px 0 12px}
+#esitoAtti{margin:0 0 12px}
+#esitoAtti .ct-nota{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+#esitoAtti details.atto{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+#esitoAtti details.atto summary{cursor:pointer;font-size:15px}
+#esitoAtti .atto-sez{font-size:12px;font-weight:800;color:var(--accent,#1f6feb);margin:10px 0 4px;text-transform:uppercase}
+#esitoAtti .ct-campo{display:block;margin-bottom:6px}
+#esitoAtti .ct-campo span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+#esitoAtti .atto-cb{display:block;font-size:14px;margin:3px 0}
+#esitoAtti input[type=text]{width:100%;border:1px solid var(--border);border-radius:9px;padding:7px;font-size:15px;font-weight:600;font-family:inherit;text-transform:uppercase;color:var(--ink);background:#fbfcfc}
+body.notte #esitoAtti input[type=text]{background:#121c1f;color:var(--ink)}
 #esitoTesti .ct-nota{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.4}
 #esitoTesti .ct-attesa{font-size:14px;color:var(--muted);margin-bottom:8px}
 #esitoTesti .ct-campo{display:block;margin-bottom:8px}
@@ -172,7 +182,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 19 · 15/12 · solo formato cartaceo, testo modificabile, tutto in MAIUSCOLO</div>
+    <div class="stato" style="margin-top:-4px">Versione 19b · 15/12 · verbali con sequestro o fermo: atti collegati già compilati e correggibili, stampati insieme al verbale</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -203,6 +213,7 @@ body.notte .voce .num{color:#fff}
   <h3 id="esitoTitolo">Verbale creato</h3>
   <p id="esitoTesto"></p>
   <div id="esitoTesti" style="display:none"></div>
+  <div id="esitoAtti" style="display:none"></div>
   <button class="btn pieno" id="esitoCartaceo">🖨 Stampa verbale (fronte e retro)</button>
   <button class="btn pieno" id="esitoStampa">🖨 Stampa (PDF)</button>
   <button class="btn" id="esitoApri">📤 Apri con Collabora (anche senza linea)</button>
@@ -233,6 +244,7 @@ body.notte .voce .num{color:#fff}
 <script src="jspdf.umd.min.js"></script>
 <script src="cartaceo_dati.js"></script>
 <script src="cartaceo.js"></script>
+<script src="atti.js"></script>
 <script>
 var MODULI = [], ZIP_MODELLI = null, modCorrente = null, ultimoFile = null, ultimoVerbale = null;
 var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -380,13 +392,13 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 19;
-var NOVITA = ['🖨 Nei verbali di contestazione ora c’è SOLO il formato cartaceo: dopo “Crea verbale” vedi il testo del verbale e puoi CORREGGERLO, poi “Stampa verbale” (fronte e retro)', '🔠 Tutto quello che scrivi va in MAIUSCOLO, anche se lo scrivi minuscolo', '📏 Se il testo è lungo il carattere si stringe da solo per restare nel foglio', '📤 “Apri di nuovo” nei Verbali fatti ritrova anche le correzioni']; 
+var VERSIONE_APP = 19.5;   // 19b (le novità si rivedono una volta)
+var NOVITA = ['📎 NUOVO: nei verbali con SEQUESTRO o FERMO (193, fermi, confische, monopattini, fermo fiscale) dopo “Crea verbale” trovi gli ATTI COLLEGATI già compilati (sequestro/fermo, autocertificazione, dissequestro 193): tocca per controllarli e correggerli, togli la spunta se non servono. Si stampano in fondo al verbale, nello stesso PDF', '🖨 Nei verbali di contestazione ora c’è SOLO il formato cartaceo: dopo “Crea verbale” vedi il testo del verbale e puoi CORREGGERLO, poi “Stampa verbale” (fronte e retro)', '🔠 Tutto quello che scrivi va in MAIUSCOLO, anche se lo scrivi minuscolo', '📏 Se il testo è lungo il carattere si stringe da solo per restare nel foglio', '📤 “Apri di nuovo” nei Verbali fatti ritrova anche le correzioni']; 
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
   var box = $('novita'); if (!box) return;
-  box.innerHTML = '<b>🆕 App aggiornata (versione ' + VERSIONE_APP + ')</b>' + NOVITA.join('<br>') + '<button class="btn" onclick="chiudiNovita()">Ho capito</button>';
+  box.innerHTML = '<b>🆕 App aggiornata (versione ' + (VERSIONE_APP === 19.5 ? '19b' : VERSIONE_APP) + ')</b>' + NOVITA.join('<br>') + '<button class="btn" onclick="chiudiNovita()">Ho capito</button>';
   box.style.display = 'block';
 })();
 function chiudiNovita(){ scriviLS('versione_vista', VERSIONE_APP); $('novita').style.display = 'none'; }
@@ -738,7 +750,7 @@ function compilaContent(xml, dati){
   xml = xml.split('</office:automatic-styles>').join(stileGrassetto + '</office:automatic-styles>');
   for (var nome in dati) {
     if (typeof dati[nome] === 'boolean') continue;
-    if (nome.indexOf('__') === 0) continue;   // dati interni (__cart, __saldo...)
+    if (/^__(?!Fieldmark__)/.test(nome)) continue;   // dati interni (__cart, __saldo, __atti...); i campi __Fieldmark__ si compilano (v19b: prima saltati per errore)
     var valore = escXml(String(dati[nome]).trim().toUpperCase());
     var re = new RegExp('(field:fieldmark-start text:name="' + escRe(nome) + '"[\\s\\S]*?field:fieldmark-separator/>)[\\s\\S]*?(<field:fieldmark-end/>)', 'g');
     xml = xml.replace(re, function(t, a, b){ return a + '<text:span text:style-name="VerbaleBoldFill">' + valore + '</text:span>' + b; });
@@ -839,6 +851,7 @@ function mostraEsito(m, dati, nome, testo){
   $('esitoTesti').style.display = cart ? '' : 'none';
   $('esitoTesti').innerHTML = '';
   $('esitoTesto').textContent = testo;
+  try { attiMostra(m, dati, nome); } catch(e){ $('esitoAtti').style.display = 'none'; }   // v19b: sequestro/fermo e atti collegati, correggibili
   $('esito').style.display = 'flex';
   if (cart) {
     $('esitoCartaceo').disabled = true;

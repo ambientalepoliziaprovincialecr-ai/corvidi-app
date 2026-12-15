@@ -224,7 +224,8 @@ function apriVisure(){
     '<li>In PuTTY: <b>tasto destro sulla barra in alto</b> (dove c\'è il titolo) → <b>Copy All to Clipboard</b></li>' +
     '<li>Torna qui e tocca il bottone blu: i dati vanno da soli nel verbale</li></ol>' +
     '<button class="btn pieno largo" onclick="incollaVisuraMctc()">📋 Compila dal terminale MCTC</button>' +
-    '<textarea id="testoMctc" rows="3" style="width:100%;font-family:monospace;font-size:12px;margin-top:6px" placeholder="(se il bottone non legge da solo: incolla qui con Ctrl+V e ripremi il bottone)"></textarea>' +
+    '<textarea id="testoMctc" rows="3" style="width:100%;font-family:monospace;font-size:12px;margin-top:6px" onpaste="setTimeout(incollaVisuraMctc, 0)" placeholder="' + (/Firefox\//.test(navigator.userAgent) ? 'FIREFOX: clicca qui e premi Ctrl+V: i dati vanno da soli nel verbale' : '(se il bottone non legge da solo: clicca qui e premi Ctrl+V: i dati vanno da soli nel verbale)') + '"></textarea>' +
+    '<div id="msgMctc" style="display:none;color:#b42318;font-weight:700;font-size:14px;margin:4px 0 6px"></div>' +
     '<button class="btn largo" onclick="apriCodiciCed()">📖 Codici CED (promemoria)</button></div>' +
     '<p class="nota" style="margin:0 0 6px"><b>Oppure</b> con il PDF del Portale dell\'Automobilista:</p>';
   h += '<ol class="passi-visura"><li>Accendi la <b>VPN Cisco</b></li><li>Apri il Portale e fai la visura</li><li>Scarica il PDF</li>' +
@@ -265,7 +266,15 @@ function incollaVisuraMctc(){
   var el = $('testoMctc'), testo = el ? el.value : '';
   var fai = function(t){
     if (!modCorrente) return;
-    if (!String(t || '').trim()) { stato('Incolla prima il testo copiato da PuTTY', 'err'); return; }
+    if (!String(t || '').trim()) {
+      // 15/12 v19b: Firefox non lascia leggere gli appunti (o si e' ignorato il pulsantino "Incolla"): Ctrl+V nella casella
+      var ca = $('testoMctc');
+      if (ca) { ca.focus(); ca.style.outline = '3px solid #1f6feb'; }
+      var mm = $('msgMctc');
+      if (mm) { mm.textContent = '👆 Il browser non ha dato gli appunti: clicca nella casella blu qui sopra e premi Ctrl+V. I dati vanno da soli nel verbale.'; mm.style.display = ''; }
+      else stato('Incolla prima il testo copiato da PuTTY', 'err');
+      return;
+    }
     var valori = leggiDati(), r = Visure.importaTerminale(t, modCorrente.campi, valori, traccePortale);
     if (!r.Tipo) { stato('Visura MCTC: ' + r.Avvisi.join(', '), 'err'); return; }
     chiudiFoglio();

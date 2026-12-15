@@ -129,6 +129,10 @@ function stampaVerbale(m, dati, nomeOdt){
   }
   if (b) { b.disabled = true; b.textContent = '⏳ Preparo il PDF (5-15 secondi)...'; }
   creaPdf(m, dati, nomeOdt).then(function(file){
+    return window.attiUnisci ? attiUnisci(file, nomeOdt) : {file: file, avviso: ''};   // v19b: atti collegati in fondo
+  }).then(function(r){
+    var file = r.file;
+    if (r.avviso) alert(r.avviso);
     STAMPA.pdf = file; STAMPA.nome = file.name;
     chiudiEsito();
     var url = URL.createObjectURL(file);

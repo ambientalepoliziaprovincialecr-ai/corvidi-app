@@ -1,0 +1,217 @@
+// ATTI COLLEGATI (v19b, 15/12/2026) = stesse regole di AttiCollegati.ps1 del PC.
+// Dopo "Crea verbale", se la violazione prevede SEQUESTRO o FERMO del veicolo (Sanzione accessoria, art. 193,
+// monopattini) o e' il FERMO FISCALE, l'app prepara gia' compilati con i dati del verbale:
+//   sequestro/fermo + autocertificazione del custode (+ dissequestro 193 per l'art. 193; per il fermo fiscale la
+//   comunicazione all'agente della riscossione). Ogni atto si puo' CORREGGERE nel riquadro prima di stampare,
+//   e si puo' togliere dalla stampa. Si stampano in fondo al verbale, nello stesso PDF.
+var ATTI = null;   // {m, nome, lista: [{chiave, titolo, mod, dati, si}]}
+
+function attiModulo(fine){ for (var i = 0; i < MODULI.length; i++) if (/^Sequestro o Fermo/.test(MODULI[i].nome) && MODULI[i].nome.slice(-fine.length) === fine) return MODULI[i]; return null; }
+function attiCampo(m, dati, sez, labels){
+  for (var k = 0; k < labels.length; k++)
+    for (var i = 0; i < m.campi.length; i++) {
+      var c = m.campi[i];
+      if (c.Type === 'Checkbox' || c.Label !== labels[k] || !sez.test(c.Section)) continue;
+      var v = dati[c.Name]; if (v != null && String(v).trim()) return String(v).trim().toUpperCase();
+    }
+  return '';
+}
+function attiPersona(m, dati, sez){
+  var c = function(l){ return attiCampo(m, dati, sez, l); };
+  return {Nome: c(['Cognome e nome']), Nato: c(['Nato/a a', 'Nato a']), ProvN: c(['Prov. nascita']), DataN: c(['In data (nascita)', 'Data di nascita']),
+          Res: c(['Residente a']), ProvR: c(['Prov. residenza']), Ind: c(['Indirizzo'])};
+}
+function attiData(m, dati){
+  var g = attiCampo(m, dati, /accertamento/i, ['Giorno']), me = attiCampo(m, dati, /accertamento/i, ['Mese']).toLowerCase(), a = attiCampo(m, dati, /accertamento/i, ['Anno']);
+  var mn = /^\d{1,2}$/.test(me) ? parseInt(me, 10) : MESI.indexOf(me) + 1;
+  if (/^\d{1,2}$/.test(g) && mn >= 1 && /^\d{4}$/.test(a)) return due(parseInt(g, 10)) + '/' + due(mn) + '/' + a;
+  var d = new Date(); return due(d.getDate()) + '/' + due(d.getMonth() + 1) + '/' + d.getFullYear();
+}
+// "sequestro", "fermo", "fiscale" oppure ""
+function attiTipo(m, dati){
+  var n = m.nome || '';
+  if (/^Sequestro o Fermo/.test(n)) return '';
+  if (/fermo fiscale/i.test(n)) return 'fiscale';
+  if (/^Articolo 193\b/.test(n)) return 'sequestro';
+  var acc = attiCampo(m, dati, /accessori/i, ['Sanzione accessoria']);
+  if (/fermo amministrativo|fermo del veicolo|\bfermo\b/i.test(acc)) return 'fermo';
+  if (/sequestro/i.test(acc)) return 'sequestro';
+  return '';
+}
+function attiArticolo(m){
+  var n = m.nome || '', r = /Articolo (\d+(?:-?bis|-?ter)?)-(\d+(?:bis|ter|quater)?)/.exec(n);
+  if (r) return r[1] + '/' + r[2];
+  r = /Articolo (\d+)/.exec(n); return r ? r[1] : '';
+}
+
+// prepara gli atti (dati gia' compilati) per il verbale m con i dati "dati"
+function attiPrepara(m, dati){
+  var tipo = attiTipo(m, dati);
+  if (!tipo) return [];
+  var A = function(sez, l){ return attiCampo(m, dati, sez, l); };
+  var data = attiData(m, dati), ora = A(/accertamento/i, ['Ora']), km = A(/accertamento/i, ['Al km/n.c.']), strada = A(/accertamento/i, ['Della strada']);
+  var comune = A(/accertamento/i, ['Comune di']), provComune = 'CR', r = /^(.+?)\s*\(([A-Z]{2})\)$/.exec(comune);
+  if (r) { comune = r[1]; provComune = r[2]; }
+  var agenti = A(/accertamento/i, ['I sottoscritti (accertatori)']), numero = A(/^Verbale$|./, ['Verbale n.']);
+  var localita = [strada, km ? 'KM ' + km : ''].filter(Boolean).join(' ');
+  var tipoV = A(/Veicolo/i, ['Tipo di veicolo']), targa = A(/Veicolo/i, ['Targa']), telaio = A(/Veicolo/i, ['Telaio']);
+  var modello = A(/Veicolo/i, ['Denominazione commerciale']), marca = A(/Veicolo/i, ['Marca']);
+  if (marca && modello && modello.indexOf(marca) === 0) modello = modello.slice(marca.length).trim();
+  var art = attiArticolo(m), mono = /Monopattino/.test(m.nome);
+  if (mono) { art = '1 C. 75-QUATER E 75-VICIES L. 160/2019'; if (!tipoV) tipoV = /altri dispositivi/.test(m.nome) ? "DISPOSITIVO DI MICROMOBILITA' ELETTRICA" : 'MONOPATTINO'; }
+  var tr = attiPersona(m, dati, /Trasgressore|conducente/i), pr = attiPersona(m, dati, /Proprietario/i);
+  var lista = [];
+
+  if (tipo === 'fiscale') {
+    var fermo = A(/Violazione/i, [m.campi.filter(function(c){ return /^Agente della riscossione/.test(c.Label); }).map(function(c){ return c.Label; })[0] || '-']);
+    var dest = (!fermo || /entrate/i.test(fermo)) ? 'AGENZIA DELLE ENTRATE-RISCOSSIONE' : fermo;
+    var p2 = pr.Nome ? pr : tr, resid = function(p){ return [p.Res, p.ProvR ? '(' + p.ProvR + ')' : ''].filter(Boolean).join(' '); };
+    lista.push({chiave: 'fiscale', titolo: 'Comunicazione all\'agente della riscossione', mod: attiModulo('Comunicazione fermo fiscale'), dati: {
+      '__Fieldmark__CFF_c1': dest, '__Fieldmark__CFF_g1': data, '__Fieldmark__CFF_g2': ora,
+      '__Fieldmark__CFF_g3': [strada, km ? 'KM ' + km : '', comune].filter(Boolean).join(', '), '__Fieldmark__CFF_n': numero, '__Fieldmark__CFF_d': data,
+      '__Fieldmark__CFF_v1': tipoV, '__Fieldmark__CFF_v2': [marca, modello].filter(Boolean).join(' '), '__Fieldmark__CFF_v3': targa, '__Fieldmark__CFF_v4': telaio,
+      '__Fieldmark__CFF_x1': fermo || dest,
+      '__Fieldmark__CFF_o1': p2.Nome, '__Fieldmark__CFF_o2': p2.Nato, '__Fieldmark__CFF_o3': p2.DataN, '__Fieldmark__CFF_o4': resid(p2), '__Fieldmark__CFF_o5': p2.Ind,
+      '__Fieldmark__CFF_t1': tr.Nome, '__Fieldmark__CFF_t2': tr.Nato, '__Fieldmark__CFF_t3': tr.DataN, '__Fieldmark__CFF_t4': resid(tr), '__Fieldmark__CFF_t5': tr.Ind,
+      '__Fieldmark__CFF_d2': data, '__Fieldmark__CFF_f1': agenti}});
+    return lista.filter(function(x){ return x.mod; });
+  }
+
+  // custode = SEMPRE il conducente; luogo = sua residenza, salvo altro luogo scritto nel verbale
+  var cust = tr, eProp = !!(pr.Nome && tr.Nome && pr.Nome === tr.Nome);
+  var luogoCust = A(/Violazione/i, ['Che lo custodirà (luogo/modalità)']);
+  var luogoRes = (tr.Ind || tr.Res) ? 'PRESSO LA PROPRIA RESIDENZA IN ' + [tr.Ind, tr.Res].filter(Boolean).join(' - ') + (tr.ProvR ? ' (' + tr.ProvR + ')' : '') : '';
+  var presso = 'RESIDENZA DEL CONDUCENTE', lCom = tr.Res, lProv = tr.ProvR, lVia = tr.Ind;
+  if (luogoCust && luogoCust !== luogoRes && !/^(PRESSO LA )?(PROPRIA )?RESIDENZA/.test(luogoCust)) { presso = luogoCust; lCom = ''; lProv = ''; lVia = ''; }
+  var seq = tipo === 'sequestro';
+  var s = {control1: seq, control2: !seq,
+    '__Fieldmark__434_1579785743': data, '__Fieldmark__435_1579785743': ora, '__Fieldmark__436_1579785743': localita, '__Fieldmark__437_1579785743': comune,
+    '__Fieldmark__440_1579785743': provComune, '__Fieldmark__441_1579785743': agenti,
+    '__Fieldmark__450_1579785743': tipoV, '__Fieldmark__453_1579785743': marca, '__Fieldmark__454_1579785743': modello, '__Fieldmark__455_1579785743': targa,
+    '__Fieldmark__456_1579785743': telaio, '__Fieldmark__457_1579785743': art, '__Fieldmark__458_1579785743': numero, '__Fieldmark__462_1579785743': data,
+    '__Fieldmark__464_1579785743': tr.Nome, '__Fieldmark__465_1579785743': tr.Nato, '__Fieldmark__481_1579785743': tr.ProvN, '__Fieldmark__484_1579785743': tr.DataN,
+    '__Fieldmark__486_1579785743': pr.Nome, '__Fieldmark__487_1579785743': pr.Nato, '__Fieldmark__488_1579785743': pr.ProvN, '__Fieldmark__491_1579785743': pr.DataN,
+    '__Fieldmark__497_1579785743': cust.Nome, '__Fieldmark__509_1579785743': cust.Nato, '__Fieldmark__521_1579785743': cust.ProvN, '__Fieldmark__524_1579785743': cust.DataN,
+    '__Fieldmark__527_1579785743': cust.Res, '__Fieldmark__528_1579785743': cust.ProvR, '__Fieldmark__531_1579785743': cust.Ind,
+    control3: true, control4: eProp,
+    '__Fieldmark__559_1579785743': presso, '__Fieldmark__560_1579785743': lCom, '__Fieldmark__561_1579785743': lProv, '__Fieldmark__562_1579785743': lVia};
+  if (seq) s.control15 = true;   // il documento di circolazione viene trattenuto
+  if (mono) { s.control15 = false; s.control16 = true; s['__Fieldmark__558_1579785743'] = 'IL MEZZO NON HA DOCUMENTO DI CIRCOLAZIONE'; s.MonoContr = targa; }
+  lista.push({chiave: 'seq', titolo: mono ? 'Sequestro del monopattino' : (seq ? 'Verbale di sequestro' : 'Verbale di fermo'),
+    mod: attiModulo(mono ? 'Sequestro monopattino' : 'Sequestro amministrativo'), dati: s});
+
+  var a = {'__Fieldmark__437_2612749712': cust.Nome, '__Fieldmark__439_2612749712': cust.Nato, '__Fieldmark__440_2612749712': cust.ProvN,
+    '__Fieldmark__441_2612749712': cust.DataN, '__Fieldmark__442_2612749712': cust.Res, '__Fieldmark__443_2612749712': cust.ProvR, '__Fieldmark__445_2612749712': cust.Ind,
+    '__Fieldmark__446_2612749712': tipoV, '__Fieldmark__447_2612749712': marca, '__Fieldmark__450_2612749712': modello, '__Fieldmark__451_2612749712': targa,
+    control1: !seq, control2: seq, '__Fieldmark__455_2612749712': data, '__Fieldmark__458_2612749712': numero, '__Fieldmark__459_2612749712': data, '__Fieldmark__460_2612749712': data};
+  if (seq) a['__Fieldmark__454_2612749712'] = art + ' - 213'; else a['__Fieldmark__453_2612749712'] = art + ' - 214';
+  lista.push({chiave: 'auto', titolo: 'Autocertificazione del custode', mod: attiModulo('Autocertificazione'), dati: a});
+
+  // art. 193: verbale di DISSEQUESTRO gia' compilato, righe vuote per quello che si sa solo al dissequestro
+  if (seq && !mono && /^193/.test(art)) {
+    var usaPr = !!(pr.Nome && !eProp), it = usaPr ? pr : tr, docI = '', docDa = '', docIl = '';
+    if (!usaPr) {
+      var np = A(/Trasgressore|conducente/i, ['N. patente']), cat = A(/Trasgressore|conducente/i, ['Pat. categ.']);
+      if (np) docI = ['PATENTE', cat ? 'CAT. ' + cat : '', 'N. ' + np].filter(Boolean).join(' ');
+      docDa = A(/Trasgressore|conducente/i, ['Da (autorità)']); docIl = A(/Trasgressore|conducente/i, ['Rilasciata il']);
+    }
+    var luogoTxt = presso === 'RESIDENZA DEL CONDUCENTE' ? ['RESIDENZA DEL CONDUCENTE', lVia, lCom, lProv ? '(' + lProv + ')' : ''].filter(Boolean).join(' ') : presso;
+    var L1 = '____________', L2 = '______________________________';
+    lista.push({chiave: 'diss', titolo: 'Verbale di dissequestro 193 (da completare al dissequestro)', mod: attiModulo('Dissequestro 193 (assicurazione)'), dati: {
+      '__Fieldmark__D193_v1': tipoV, '__Fieldmark__D193_v2': [marca, modello].filter(Boolean).join(' '), '__Fieldmark__D193_v3': targa, '__Fieldmark__D193_v4': telaio,
+      '__Fieldmark__D193_g1': L1, '__Fieldmark__D193_g2': L1, '__Fieldmark__D193_g3': L2,
+      '__Fieldmark__D193_i1': it.Nome, '__Fieldmark__D193_i2': it.Nato, '__Fieldmark__D193_i3': it.ProvN, '__Fieldmark__D193_i4': it.DataN,
+      '__Fieldmark__D193_i5': it.Res, '__Fieldmark__D193_i6': it.ProvR, '__Fieldmark__D193_i7': it.Ind,
+      '__Fieldmark__D193_i8': usaPr ? 'PROPRIETARIO' : (eProp ? 'PROPRIETARIO E CUSTODE' : 'CONDUCENTE E CUSTODE'),
+      '__Fieldmark__D193_i9': docI || L2, '__Fieldmark__D193_i10': docDa || L2, '__Fieldmark__D193_i11': docIl || L1,
+      '__Fieldmark__D193_s1': numero, '__Fieldmark__D193_s2': data, '__Fieldmark__D193_s3': /^193\/(.+)$/.test(art) ? art.split('/')[1] : '2',
+      '__Fieldmark__D193_s5': cust.Nome, '__Fieldmark__D193_s6': luogoTxt,
+      '__Fieldmark__D193_p1': L1, '__Fieldmark__D193_p2': L1, '__Fieldmark__D193_p3': L2,
+      '__Fieldmark__D193_a1': L2, '__Fieldmark__D193_a2': L2, '__Fieldmark__D193_a3': L1, '__Fieldmark__D193_a4': L1,
+      '__Fieldmark__D193_a5': 'CERTIFICATO DI ASSICURAZIONE E QUIETANZA DI PAGAMENTO DEL PREMIO ESIBITI',
+      '__Fieldmark__D193_e1': "VEICOLO CUSTODITO DAL CUSTODE A PROPRIE SPESE IN LUOGO NON SOGGETTO A PUBBLICO PASSAGGIO, NESSUNA SPESA A CARICO DELL'AMMINISTRAZIONE",
+      '__Fieldmark__D193_d1': 'IL DOCUMENTO DI CIRCOLAZIONE RITIRATO AL MOMENTO DEL SEQUESTRO',
+      '__Fieldmark__D193_f1': provComune === 'MN' ? 'MANTOVA' : 'CREMONA', '__Fieldmark__D193_f3': L2, '__Fieldmark__D193_f2': it.Nome}});
+  }
+  return lista.filter(function(x){ return x.mod; }).map(function(x){
+    for (var k in x.dati) if (typeof x.dati[k] === 'string') x.dati[k] = x.dati[k].toUpperCase();
+    return x;
+  });
+}
+
+// riquadro nell'esito: un blocco per atto, con tutti i campi del modulo correggibili
+function attiMostra(m, dati, nomeVerbale){
+  var box = document.getElementById('esitoAtti');
+  ATTI = null; box.innerHTML = ''; box.style.display = 'none';
+  var lista = attiPrepara(m, dati);
+  if (!lista.length) return;
+  var salvati = dati && dati.__atti;   // correzioni gia' fatte (riaperto da "Verbali fatti")
+  if (salvati) lista.forEach(function(x){ var s = salvati[x.chiave]; if (s) { x.dati = s.dati || x.dati; x.si = s.si !== false; } });
+  ATTI = {m: m, nome: nomeVerbale, lista: lista};
+  var h = '<div class="ct-nota" style="margin-top:4px"><b>📎 Atti collegati</b> (già compilati con i dati del verbale): tocca per controllarli e correggerli. Si stampano in fondo al verbale.</div>';
+  lista.forEach(function(x, i){
+    h += '<details class="atto"><summary><label onclick="event.stopPropagation()"><input type="checkbox" id="atto_si_' + i + '"' + (x.si === false ? '' : ' checked') + '> </label><b>' + esc(x.titolo) + '</b></summary>';
+    var sez = '';
+    x.mod.campi.forEach(function(c){
+      if (c.Section !== sez) { sez = c.Section; h += '<div class="atto-sez">' + esc(sez) + '</div>'; }
+      var id = 'atto_' + i + '_' + c.Name, v = x.dati[c.Name];
+      if (c.Type === 'Checkbox') h += '<label class="atto-cb"><input type="checkbox" id="' + id + '"' + (v === true ? ' checked' : '') + '> ' + esc(c.Label) + '</label>';
+      else h += '<label class="ct-campo"><span>' + esc(c.Label) + '</span><input type="text" id="' + id + '" value="' + esc(v == null ? '' : String(v)) + '"></label>';
+    });
+    h += '</details>';
+  });
+  box.innerHTML = h; box.style.display = '';
+}
+// legge le correzioni (MAIUSCOLO) e le ricorda nel verbale fatto; restituisce gli atti da stampare
+function attiCorretti(){
+  if (!ATTI) return [];
+  var salva = {};
+  ATTI.lista.forEach(function(x, i){
+    var si = document.getElementById('atto_si_' + i); x.si = !si || si.checked;
+    x.mod.campi.forEach(function(c){
+      var el = document.getElementById('atto_' + i + '_' + c.Name); if (!el) return;
+      x.dati[c.Name] = c.Type === 'Checkbox' ? el.checked : String(el.value).toUpperCase().trim();
+    });
+    salva[x.chiave] = {si: x.si, dati: x.dati};
+  });
+  try {
+    var f = leggiLS('verbali_fatti', []);
+    for (var k = 0; k < f.length; k++) if (f[k].file === ATTI.nome) { f[k].dati = f[k].dati || {}; f[k].dati.__atti = salva; scriviLS('verbali_fatti', f); break; }
+  } catch(e){}
+  return ATTI.lista.filter(function(x){ return x.si; });
+}
+// 'verbale.pdf' + atti: ogni atto diventa PDF (Google, come "Stampa (PDF)"), poi tutte le pagine in un solo PDF
+function attiUnisci(filePdf, nomeVerbale){
+  var lista = attiCorretti();
+  if (!lista.length) return Promise.resolve({file: filePdf, avviso: ''});
+  if (!navigator.onLine) return Promise.resolve({file: filePdf, avviso: 'Senza linea gli atti collegati non si possono aggiungere: stampa il verbale ora e gli atti quando torna la linea (Verbali fatti → Apri di nuovo).'});
+  return Promise.all(lista.map(function(x){ return creaPdf(x.mod, x.dati, x.mod.file); })).then(function(pdfs){
+    return unisciPdf([filePdf].concat(pdfs), filePdf.name).then(function(f){ return {file: f, avviso: ''}; });
+  }).catch(function(e){
+    return {file: filePdf, avviso: 'Atti collegati NON aggiunti (' + (e.message || e) + '): stampato solo il verbale. Riprova con "Apri di nuovo" da Verbali fatti.'};
+  });
+}
+// unisce piu' PDF in uno: ogni pagina diventa un'immagine A4 a 200 dpi (la stampa dell'app fa gia' cosi')
+function unisciPdf(files, nome){
+  var J = window.jspdf.jsPDF, doc = null;
+  var catena = Promise.resolve();
+  files.forEach(function(f){
+    catena = catena.then(function(){ return f.arrayBuffer(); }).then(function(buf){ return pdfjsLib.getDocument({data: buf}).promise; }).then(function(pdf){
+      var p = Promise.resolve();
+      for (var n = 1; n <= pdf.numPages; n++) (function(n){
+        p = p.then(function(){ return pdf.getPage(n); }).then(function(pg){
+          var vp1 = pg.getViewport({scale: 1}), sc = 200 / 72, vp = pg.getViewport({scale: sc});
+          var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          return pg.render({canvasContext: ctx, viewport: vp}).promise.then(function(){
+            var w = vp1.width, h = vp1.height, or = w > h ? 'l' : 'p';
+            if (!doc) doc = new J({unit: 'pt', format: [w, h], orientation: or}); else doc.addPage([w, h], or);
+            doc.addImage(c.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, w, h);
+          });
+        });
+      })(n);
+      return p;
+    });
+  });
+  return catena.then(function(){ return new File([doc.output('blob')], nome, {type: 'application/pdf'}); });
+}
