@@ -215,3 +215,180 @@ function unisciPdf(files, nome){
   });
   return catena.then(function(){ return new File([doc.output('blob')], nome, {type: 'application/pdf'}); });
 }
+
+// ── DISSEQUESTRO / FINE FERMO dai VERBALI FATTI (v19c, 15/12) = "DATI DA UN SEQUESTRO" del PC ──
+// Nei moduli "Dissequestro 193 (assicurazione)" e "Dissequestro e nulla-osta" un bottone richiama un verbale fatto
+// con sequestro o fermo (su questo telefono/PC) e riempie il modulo: si completa il resto e si stampa.
+function attiDiPratica(v){
+  var m = MODULI[v.id]; if (!m || !v.dati) return null;
+  var lista = attiPrepara(m, v.dati), s = v.dati.__atti;
+  if (!lista.length) return null;
+  if (s) lista.forEach(function(x){ if (s[x.chiave] && s[x.chiave].dati) x.dati = s[x.chiave].dati; });
+  var o = {}; lista.forEach(function(x){ o[x.chiave] = x; });
+  return {m: m, atti: o};
+}
+function attiBottoneDiss(m){
+  var n = m.nome || '';
+  if (!/^Sequestro o Fermo · (Dissequestro 193|Dissequestro e nulla-osta)/.test(n)) return;
+  var d = document.createElement('div');
+  d.style.cssText = 'margin:8px 0 12px';
+  d.innerHTML = '<button type="button" class="btn pieno largo" onclick="attiScegliPratica()">📂 Dati da un verbale fatto (sequestro o fermo)</button>' +
+    '<button type="button" class="btn largo" style="margin-top:6px" onclick="document.getElementById(\'filePratica\').click()">📥 Apri pratica ricevuta da un collega</button>' +
+    '<input type="file" id="filePratica" accept=".json,application/json" style="display:none" onchange="attiCaricaPratica(this)">' +
+    '<p class="nota" style="margin:4px 0 0">Richiama il verbale fatto con questo telefono/PC: i dati del veicolo, della persona e del sequestro/fermo vanno da soli nel modulo. Tu completi il resto (data, pagamento, assicurazione, firme) e stampi.</p>';
+  document.getElementById('sbModulo').appendChild(d);
+  attiControllaArrivi();
+}
+function attiScegliPratica(){
+  var f = leggiLS('verbali_fatti', []), h = '';
+  f.forEach(function(v, i){
+    var p = null; try { p = attiDiPratica(v); } catch(e){}
+    if (!p || p.atti.fiscale || !p.atti.seq) return;
+    var fermo = p.atti.seq.dati.control2 === true;
+    h += '<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn largo" style="text-align:left;flex:1" onclick="attiUsaPratica(' + i + ')"><b>' + (fermo ? '⛔ FERMO' : '🔒 SEQUESTRO') + ' · ' + esc(v.targa || '') + '</b><br><small>' +
+      esc(v.quando + ' · ' + v.num + ' ' + v.nomeMod + (v.chi ? ' · ' + v.chi : '')) + (v.daCollega ? ' · ricevuta' : '') + '</small></button>' +
+      '<button class="btn piccolo" title="Manda a un collega" onclick="attiMandaPratica(' + i + ')">✉️ Manda<br>a collega</button></div>';
+  });
+  apriFoglio('Scegli il verbale', h || '<p class="nota">Nessun verbale con sequestro o fermo fatto su questo telefono/PC. I dati restano solo sul dispositivo dove hai fatto il verbale (per un anno).</p>');
+}
+function attiUsaPratica(i){
+  var v = leggiLS('verbali_fatti', [])[i], p = v && attiDiPratica(v), m = modCorrente;
+  if (!p || !m) return;
+  var S = p.atti.seq.dati, val = {}, oggi = new Date();
+  var vuoto = function(x){ return /^_+$/.test(String(x || '')) ? '' : x; };
+  if (/Dissequestro 193/.test(m.nome)) {
+    var D = p.atti.diss ? p.atti.diss.dati : null;
+    if (!D) { stato('Questo verbale non è un 193: usa il modulo "Dissequestro e nulla-osta"', 'err'); chiudiFoglio(); return; }
+    for (var k in D) val[k] = vuoto(D[k]);
+    // veicolo dal sequestro (se corretto li', vale quello)
+    [['v1', '450'], ['v3', '455'], ['v4', '456']].forEach(function(x){ var w = S['__Fieldmark__' + x[1] + '_1579785743']; if (w) val['__Fieldmark__D193_' + x[0]] = w; });
+    var mm = [S['__Fieldmark__453_1579785743'], S['__Fieldmark__454_1579785743']].filter(Boolean).join(' '); if (mm) val['__Fieldmark__D193_v2'] = mm;
+    val['__Fieldmark__D193_g1'] = due(oggi.getDate()) + '/' + due(oggi.getMonth() + 1) + '/' + oggi.getFullYear();
+    val['__Fieldmark__D193_g2'] = due(oggi.getHours()) + ':' + due(oggi.getMinutes());
+    if (!val['__Fieldmark__D193_g3']) val['__Fieldmark__D193_g3'] = S['__Fieldmark__441_1579785743'] || '';
+  } else {
+    var fermo = S.control2 === true, art = S['__Fieldmark__457_1579785743'] || '', num = S['__Fieldmark__458_1579785743'] || '';
+    val['__Fieldmark__921_3357982249'] = [S['__Fieldmark__450_1579785743'], S['__Fieldmark__453_1579785743'], S['__Fieldmark__454_1579785743']].filter(Boolean).join(' ');
+    val['__Fieldmark__926_3357982249'] = [S['__Fieldmark__455_1579785743'], S['__Fieldmark__456_1579785743']].filter(Boolean).join(' / ');
+    val['__Fieldmark__929_3357982249'] = String(oggi.getDate());
+    val['__Fieldmark__933_3357982249'] = MESI[oggi.getMonth()].toUpperCase();
+    val['__Fieldmark__934_3357982249'] = String(oggi.getFullYear());
+    val['__Fieldmark__937_3357982249'] = due(oggi.getHours()) + ':' + due(oggi.getMinutes());
+    val['__Fieldmark__938_3357982249'] = S['__Fieldmark__441_1579785743'] || '';
+    val['__Fieldmark__939_3357982249'] = S['__Fieldmark__497_1579785743'] || '';
+    val['__Fieldmark__940_3357982249'] = S['__Fieldmark__509_1579785743'] || '';
+    val['__Fieldmark__941_3357982249'] = S['__Fieldmark__521_1579785743'] || '';
+    val['__Fieldmark__942_3357982249'] = S['__Fieldmark__524_1579785743'] || '';
+    val['__Fieldmark__945_3357982249'] = S['__Fieldmark__527_1579785743'] || '';
+    val['__Fieldmark__946_3357982249'] = S['__Fieldmark__528_1579785743'] || '';
+    val['__Fieldmark__950_3357982249'] = S['__Fieldmark__434_1579785743'] || S['__Fieldmark__462_1579785743'] || '';
+    val['__Fieldmark__951_3357982249'] = (fermo ? '214' : '213') + ' (VIOLAZIONE ART. ' + art + ', VERBALE N. ' + num + ')';
+    val['__Fieldmark__958_3357982249'] = S['__Fieldmark__497_1579785743'] || '';
+    if (/^193/.test(art)) val.control2 = true;
+    if (S.control15 === true) val.control3 = true;   // il documento ritirato si restituisce
+  }
+  var n = 0;
+  m.campi.forEach(function(c){
+    if (!(c.Name in val)) return;
+    var el = campoEl(c.Name); if (!el) return;
+    if (c.Type === 'Checkbox') { el.checked = val[c.Name] === true; }
+    else if (val[c.Name] !== '') { scriviCampo(c, String(val[c.Name]).toUpperCase()); n++; }
+  });
+  try { salvaBozza(); } catch(e){}
+  chiudiFoglio();
+  stato('Dati del verbale ' + (S['__Fieldmark__458_1579785743'] || '') + ' inseriti (' + n + ' campi): completa il resto e premi Crea verbale', 'ok');
+}
+// i verbali con sequestro o fermo restano un ANNO (gli altri 60 giorni): servono per il dissequestro / fine fermo
+function attiConserva(v){ if (!MODULI.length) return true;   // moduli non ancora caricati: per ora si tiene
+  try { var m = MODULI[v.id]; return !!(m && v.dati && attiTipo(m, v.dati)); } catch(e){ return false; } }
+
+// ── PRATICA A UN COLLEGA (v19c): il verbale fatto (dati + atti corretti) diventa un file .json da mandare per mail;
+//    il collega lo apre con "📥 Apri pratica ricevuta" nel modulo di dissequestro e finisce lui.
+// v19c: la pratica va NELL'APP del collega (script Google, cartella Drive dell'ufficio); il file resta come riserva
+function attiMandaPratica(i){
+  var v = leggiLS('verbali_fatti', [])[i]; if (!v) return;
+  var noti = leggiLS('colleghi_pratiche', []), dl = noti.map(function(e){ return '<option value="' + esc(e) + '">'; }).join('');
+  apriFoglio('Manda la pratica a un collega',
+    '<p class="nota" style="margin-top:0"><b>' + esc((v.targa || '') + ' · ' + v.num + ' ' + v.nomeMod + (v.chi ? ' · ' + v.chi : '')) + '</b></p>' +
+    '<p class="nota">Scrivi l\'email Google del collega (quella con cui entra nell\'app VERBALI). La pratica gli arriva nell\'app, nei <b>Verbali fatti</b>, e lui la finisce dal modulo di dissequestro.</p>' +
+    '<input type="email" id="praticaA" list="praticaColleghi" autocomplete="email" placeholder="nome.cognome@gmail.com" style="width:100%;padding:10px;font-size:16px;border:1px solid var(--border);border-radius:9px;text-transform:none">' +
+    '<datalist id="praticaColleghi">' + dl + '</datalist>' +
+    '<button class="btn pieno largo" style="margin-top:8px" onclick="attiInviaPratica(' + i + ')">📨 Invia nella sua app</button>' +
+    '<div id="praticaEsito" class="nota" style="margin-top:6px"></div>' +
+    '<button class="btn piccolo" style="margin-top:10px" onclick="attiMandaFile(' + i + ')">oppure manda come file allegato a una mail</button>');
+}
+function attiInviaPratica(i){
+  var v = leggiLS('verbali_fatti', [])[i], a = String(($('praticaA') || {}).value || '').trim().toLowerCase(), out = $('praticaEsito');
+  if (!v) return;
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(a)) { out.textContent = 'Scrivi un\'email valida'; return; }
+  if (!navigator.onLine) { out.textContent = 'Serve la linea per mandare la pratica'; return; }
+  out.textContent = '⏳ Invio...';
+  fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({azione: 'pratica_invia', a: a, pratica: v, sessione: (window.accSessione ? accSessione() : '')})})
+  .then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok) throw new Error(j.errore || 'invio non riuscito');
+    var noti = leggiLS('colleghi_pratiche', []).filter(function(e){ return e !== a; }); noti.unshift(a); scriviLS('colleghi_pratiche', noti.slice(0, 20));
+    out.innerHTML = '✅ <b>Mandata a ' + esc(a) + '</b>: la trova nell\'app VERBALI alla prossima apertura.';
+  }).catch(function(e){ out.textContent = '❌ Non mandata: ' + (e.message || e); });
+}
+// all'apertura dell'app (con la linea e l'accesso fatto): arrivano le pratiche mandate dai colleghi
+function attiControllaArrivi(){
+  if (!navigator.onLine || !window.accSessione || !accSessione() || !MODULI.length) return;
+  fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({azione: 'pratiche_mie', sessione: accSessione()})})
+  .then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok || !j.pratiche || !j.pratiche.length) return;
+    var fatti = leggiLS('verbali_fatti', []), h = '';
+    j.pratiche.forEach(function(x){
+      var v = x.pratica; if (!v || !v.dati || !MODULI[v.id]) return;
+      v.t = Date.now(); v.daCollega = true; v.da = x.da || '';
+      fatti = fatti.filter(function(y){ return !(y.file === v.file && y.targa === v.targa); });
+      fatti.unshift(v);
+      h += '<p class="nota"><b>' + esc((v.targa || '') + ' · ' + v.num + ' ' + v.nomeMod) + '</b><br>' + esc((v.chi || '') + ' · da ' + (x.da || 'un collega')) + '</p>';
+    });
+    if (!h) return;
+    scriviLS('verbali_fatti', fatti);
+    if (typeof disegnaFatti === 'function') disegnaFatti();
+    apriFoglio('📥 Pratiche ricevute', h + '<p class="nota">Sono nei <b>Verbali fatti</b>. Per finirle apri il modulo <b>Dissequestro 193</b> o <b>Dissequestro e nulla-osta</b> e tocca <b>📂 Dati da un verbale fatto</b>.</p>' +
+      '<button class="btn pieno largo" onclick="attiApriDiss()">Apri il dissequestro</button>');
+  }).catch(function(){});
+}
+function attiApriDiss(){
+  var v = leggiLS('verbali_fatti', [])[0], p = v && attiDiPratica(v);
+  var fine = (p && p.atti.diss) ? 'Dissequestro 193 (assicurazione)' : 'Dissequestro e nulla-osta';
+  var m = attiModulo(fine); chiudiFoglio();
+  if (m) { apriModulo(m.id); attiUsaPratica(0); }
+}
+function attiMandaFile(i){
+  var v = leggiLS('verbali_fatti', [])[i]; if (!v) return;
+  var nome = ('PRATICA_' + (v.targa || 'VEICOLO') + '_' + String(v.file || '').replace(/\.odt$/i, '')).replace(/[^A-Za-z0-9_-]+/g, '_') + '.json';
+  var pr = {tipo: 'pratica-verbali-pl', versione: 1, creata: new Date().toISOString(), verbale: v};
+  var file = new File([JSON.stringify(pr)], nome, {type: 'application/json'});
+  var testo = 'Pratica ' + (v.targa || '') + ' - ' + v.num + ' ' + v.nomeMod + (v.chi ? ' - ' + v.chi : '') +
+    '.\nApri l\'app VERBALI, modulo "Dissequestro 193" o "Dissequestro e nulla-osta", tocca "Apri pratica ricevuta" e scegli il file allegato.';
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    navigator.share({files: [file], title: 'Pratica ' + (v.targa || ''), text: testo}).catch(function(e){ if (e && e.name !== 'AbortError') attiScaricaPratica(file, testo); });
+  } else attiScaricaPratica(file, testo);
+}
+function attiScaricaPratica(file, testo){
+  var u = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); }, 60000);
+  apriFoglio('Manda la pratica', '<p class="nota" style="margin-top:0">Il file <b>' + esc(file.name) + '</b> è nella cartella <b>Download</b>.</p>' +
+    '<p class="nota">Ora si apre la mail: scrivi l\'indirizzo del collega e <b>allega il file</b> dalla cartella Download.</p>' +
+    '<a class="btn pieno largo" style="display:block;text-align:center;text-decoration:none" href="mailto:?subject=' + encodeURIComponent('Pratica ' + file.name.replace(/\.json$/, '')) + '&body=' + encodeURIComponent(testo) + '">✉️ Apri la mail</a>');
+}
+function attiCaricaPratica(inp){
+  var f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  f.text().then(function(t){
+    var pr = JSON.parse(t), v = pr && pr.verbale;
+    if (!pr || pr.tipo !== 'pratica-verbali-pl' || !v || !v.dati || !MODULI[v.id]) throw new Error('non è una pratica dell\'app VERBALI');
+    if (!attiDiPratica(v)) throw new Error('il verbale non ha sequestro o fermo');
+    v.t = Date.now(); v.daCollega = true;
+    var fatti = leggiLS('verbali_fatti', []).filter(function(x){ return !(x.file === v.file && x.targa === v.targa); });
+    fatti.unshift(v);
+    if (!scriviLS('verbali_fatti', fatti)) throw new Error('memoria del telefono piena');
+    attiUsaPratica(0);
+  }).catch(function(e){ stato('Pratica non aperta: ' + (e.message || e), 'err'); });
+}
