@@ -3,7 +3,8 @@
 // FRONTE = il modulo con i dati scritti in blu sopra le righe, RETRO = QR PagoPA + Relazione di notifica.
 // Il PDF si fa DENTRO il telefono (jsPDF): niente Google, funziona anche senza linea.
 // Vale per i moduli "Verbale di contestazione" (Trasgressore / Veicolo / Proprietario / Violazione / Dichiarazioni).
-var CARTACEO = {ver: '1.00'};
+var CARTACEO = {ver: '1.01'};
+// v1.01 (15/12/2026): tutto in MAIUSCOLO, il testo si stringe per non uscire dal foglio (resto sul retro), testi modificabili prima di stampare
 
 // ── testo dei paragrafi del modello GIA' compilato (campi riempiti, caselle ☒/☐) ──
 function cartParagrafi(xml){
@@ -95,6 +96,12 @@ function cartDati(m, dati, par){
     if (mm) { D.articolo = mm[1]; v = v.slice(1); }
   }
   D.violazione = v.join('\n').replace(/ +([.,;:])/g, '$1').replace(/\.{2,}/g, '.').replace(/:\s*\./g, '.');
+  return cartMaiuscolo(D);
+}
+// v1.01 (15/12): tutto quello che si scrive sul verbale va in MAIUSCOLO
+function cartMaiuscolo(D){
+  for (var k in D) if (typeof D[k] === 'string') D[k] = D[k].toUpperCase();
+  (D.punti || []).forEach(function(p){ p.art = String(p.art || '').toUpperCase(); });
   return D;
 }
 
@@ -119,7 +126,7 @@ function cartPdf(D){
   // valore in blu sopra la riga: il carattere si stringe se non ci sta
   function valore(x1, x2, y, v){
     if (!v) return;
-    var s = 9.5; while (s > 5 && larg(v, 'anb', s) > (x2 - x1 - 4)) s -= 0.25;
+    var s = 9.5; while (s > 2.5 && larg(v, 'anb', s) > (x2 - x1 - 4)) s -= 0.25;   // v1.01: si stringe finche' sta sulla riga
     scrivi(x1 + 2, y - 2, v, 'anb', s, BLU);
   }
   function riga(y, pezzi){
@@ -148,6 +155,25 @@ function cartPdf(D){
     });
     return out;
   }
+  // v1.01: testo su 2 righe (larghezze w1 e w2): il carattere scende da s0 fino a 5.5 (ancora leggibile); quello che non ci sta va in "resto" (retro)
+  function dueRighe(t, f, s0, w1, w2){
+    var parole = String(t || '').replace(/\s+/g, ' ').trim().split(' ').filter(function(x){ return x; });
+    var s, r, i;
+    for (s = s0; s >= 5.5; s -= 0.25) {
+      r = ['', '']; i = 0;
+      [w1, w2].forEach(function(w, k){
+        while (i < parole.length) {
+          var prova = (r[k] + ' ' + parole[i]).trim();
+          if (larg(prova, f, s) <= w || (!r[k] && larg(parole[i], f, s) <= w)) { r[k] = prova; i++; } else break;
+        }
+      });
+      if (i >= parole.length) break;
+    }
+    if (s < 5.5) s = 5.5;
+    // una parola lunghissima che non sta da sola: si taglia (il resto sul retro)
+    return {r: r, s: s, resto: parole.slice(i).join(' ')};
+  }
+  var segue = [];   // v1.01: testi che non stanno sul fronte -> riquadro sul retro
   // testo che va a capo dentro un riquadro (colonne in basso)
   function blocco(x1, x2, y, t, f, s, passo, col){
     aCapo(t, f, s, x2 - x1).forEach(function(r, i){ scrivi(x1, y + passo * (i + 1), r, f, s, col || NERO); });
@@ -189,7 +215,7 @@ function cartPdf(D){
   // violazione: righe come il cartaceo, il testo si rimpicciolisce per starci; se non basta continua sul retro
   fascia(454, 610, 'VIOLAZIONE');
   riga(472, [['ha violato la norma CDS D.lgs. 285/92 e s.m.i. ART.', D.articolo, R]]);
-  var PASSI = [[10, 18], [9.5, 17], [9, 15.5], [8.5, 14], [8, 13], [7.5, 12], [7, 11], [6.5, 10], [6, 9.2]], righeV = [], sV = 10, pV = 18, resto = [];
+  var PASSI = [[10, 18], [9.5, 17], [9, 15.5], [8.5, 14], [8, 13], [7.5, 12], [7, 11], [6.5, 10], [6, 9.2], [5.5, 8.4], [5, 7.6]], righeV = [], sV = 10, pV = 18, resto = [];
   for (var k = 0; k < PASSI.length; k++) {
     sV = PASSI[k][0]; pV = PASSI[k][1]; righeV = aCapo(D.violazione, 'an', sV, R - L - 8);
     if (righeV.length * pV <= 606 - 480) break;
@@ -203,9 +229,11 @@ function cartPdf(D){
   scrivi(L + 4, 630, 'il trasgressore dichiara', 'ar', 8.5);
   var xd = L + 4 + larg('il trasgressore dichiara', 'ar', 8.5) + 3;
   linea(xd, R, 631.5); linea(L + 4, R, 648.5, 0.4, GR);
-  var sd = 9.5, rd; do { rd = aCapo(D.dichiara, 'anb', sd, R - xd - 4); if (rd.length <= 2 || sd <= 6) break; sd -= 0.5; } while (true);
-  if (rd[0]) scrivi(xd + 2, 629, rd[0], 'anb', sd, BLU);
-  if (rd.length > 1) scrivi(L + 6, 646, rd.slice(1).join(' '), 'anb', sd, BLU);
+  // v1.01: 2 righe (la prima piu' corta); il carattere scende finche' tutto ci sta, se non basta il resto va sul retro
+  var dd = dueRighe(D.dichiara, 'anb', 9.5, R - xd - 4, R - L - 8);
+  if (dd.r[0]) scrivi(xd + 2, 629, dd.r[0], 'anb', dd.s, BLU);
+  if (dd.r[1]) scrivi(L + 6, 646, dd.r[1], 'anb', dd.s, BLU);
+  if (dd.resto) segue.push(['SEGUE DICHIARAZIONI (dal fronte)', dd.resto]);
 
   var y0 = 656, C1 = [32, 214], C2 = [218, 398], C3 = [402, R];
   [[C1, 'MODALITÀ DI ESTINZIONE'], [C2, 'MODALITÀ DI RICORSO'], [C3, 'DECURTAZIONE PUNTI PATENTE']].forEach(function(c){
@@ -236,7 +264,7 @@ function cartPdf(D){
   }
   adatta(C1[0], C1[1], y0 + 14, [[est, 'ani']]);
   adatta(C2[0], C2[1], y0 + 14, [[ric, 'ani']]);
-  var pt = D.punti.length ? 'La violazione comporta la decurtazione di punti dalla patente di guida: ' + D.punti.map(function(p){ return 'Art. ' + (p.art || '___') + ' punti ' + p.punti; }).join('; ') + '.'
+  var pt = D.punti.length ? ('La violazione comporta la decurtazione di punti dalla patente di guida: ' + D.punti.map(function(p){ return 'Art. ' + (p.art || '___') + ' punti ' + p.punti; }).join('; ') + '.').toUpperCase()
                           : 'La violazione non comporta decurtazione di punti dalla patente di guida.';
   adatta(C3[0], C3[1], y0 + 14, [['(art. 126-bis C.d.S.)', 'ani'], [pt, D.punti.length ? 'anb' : 'ani', D.punti.length ? BLU : NERO, D.punti.length > 0],
     ['La decurtazione prevista per ciascuna violazione è stata raddoppiata perché il responsabile risulta munito di patente da meno di tre anni (rilasciata dopo l\'1-10-2003 e non già titolare di altra patente di cat. B o superiore).', 'ani', NERO, false]]);
@@ -244,9 +272,10 @@ function cartPdf(D){
 
   fascia(756, 778, '');
   scrivi(L + 4, 770, 'SANZIONI ACCESSORIE', 'ar', 8.5);
-  var xa = L + 4 + larg('SANZIONI ACCESSORIE', 'ar', 8.5) + 4, sa = 8, ra;
-  do { ra = aCapo(D.acc_si ? D.accessorie : '', 'anb', sa, 498 - xa); if (ra.length <= 2 || sa <= 5) break; sa -= 0.25; } while (true);
-  ra.slice(0, 2).forEach(function(t, i){ scrivi(xa, (ra.length > 1 ? 766 : 770) + i * (sa + 1), t, 'anb', sa, BLU); });
+  var xa = L + 4 + larg('SANZIONI ACCESSORIE', 'ar', 8.5) + 4;
+  var da = dueRighe(D.acc_si ? D.accessorie : '', 'anb', 8, 498 - xa, 498 - xa), ra = da.r.filter(function(x){ return x; }), sa = da.s;
+  ra.forEach(function(t, i){ scrivi(xa, (ra.length > 1 ? 766 : 770) + i * (sa + 1), t, 'anb', sa, BLU); });
+  if (da.resto) segue.push(['SEGUE SANZIONI ACCESSORIE (dal fronte)', da.resto]);
   linea(xa, 500, 777.5);
   casella(506, 772, D.acc_si); scrivi(517, 772, 'SÌ', 'ar', 8.5); casella(535, 772, !D.acc_si); scrivi(546, 772, 'NO', 'ar', 8.5);
 
@@ -288,19 +317,29 @@ function cartPdf(D){
   y2 += 40; scrivi(45, y2, 'Data', 'ari', 9); linea(72, 200, y2 + 1.5);
   y2 += 25; scrivi(45, y2, 'IL RICEVENTE', 'arb', 8.5); linea(118, 300, y2 + 1.5); scrivi(340, y2, 'IL NOTIFICATORE', 'arb', 8.5); linea(428, 555, y2 + 1.5);
 
-  // testo della violazione che non stava sul fronte
-  if (resto.length) {
+  // testi che non stavano sul fronte (violazione, dichiarazioni, sanzioni accessorie): il carattere scende finche' stanno nel riquadro
+  if (resto.length) segue.unshift(['SEGUE VIOLAZIONE (dal fronte)', resto.join(' ')]);
+  if (segue.length) {
     y2 += 30; cornice(40, y2, 555, 815, 0.6);
-    scrivi(48, y2 + 14, 'SEGUE VIOLAZIONE (dal fronte)', 'arb', 9);
-    var sR = sV, righeR = aCapo(resto.join(' '), 'an', sR, 495);
-    while (righeR.length * (sR + 2.5) > 815 - y2 - 24 && sR > 5) { sR -= 0.25; righeR = aCapo(resto.join(' '), 'an', sR, 495); }
-    righeR.forEach(function(t, i){ scrivi(48, y2 + 26 + i * (sR + 2.5), t, 'an', sR, BLU); });
+    var alto = 815 - y2 - 10, sR, passoR, blocchi;
+    for (sR = Math.min(sV, 9); sR >= 3; sR -= 0.25) {
+      passoR = sR + 2.5;
+      blocchi = segue.map(function(b){ return aCapo(b[1], 'an', sR, 495); });
+      var h = 0; blocchi.forEach(function(bl){ h += 14 + bl.length * passoR + 6; });
+      if (h <= alto) break;
+    }
+    var yR = y2 + 4;
+    segue.forEach(function(b, k){
+      yR += 12; scrivi(48, yR, b[0], 'arb', 9);
+      blocchi[k].forEach(function(t){ yR += passoR; scrivi(48, yR, t, 'an', sR, BLU); });
+      yR += 8;
+    });
   }
   return doc.output('blob');
 }
 
-// ── dal modulo + dati al File PDF ──
-function creaCartaceo(m, dati, nomeOdt){
+// ── dal modulo + dati ai dati del foglio (D) ──
+function cartLeggiD(m, dati){
   if (!window.jspdf || !window.CARTACEO_DATI) return Promise.reject(new Error('programma PDF non caricato: apri l\'app una volta con la linea'));
   var f = null;
   for (var k = 0; k < ZIP_MODELLI.length && !f; k++) f = ZIP_MODELLI[k].file(m.file);
@@ -310,22 +349,70 @@ function creaCartaceo(m, dati, nomeOdt){
   .then(function(xml){
     var par = cartParagrafi(spunteInTesto(compilaContent(xml, dati)));
     if (!cartStandard(par)) throw new Error('questo modulo non è un verbale di contestazione: usa "Stampa (PDF)"');
-    var D = cartDati(m, dati, par);
-    var nome = String(nomeOdt || 'Verbale.odt').replace(/\.odt$/i, '') + '_cartaceo.pdf';
-    return new File([cartPdf(D)], nome, {type: 'application/pdf'});
+    return cartDati(m, dati, par);
   });
 }
+function cartNome(nomeOdt){ return String(nomeOdt || 'Verbale.odt').replace(/\.odt$/i, '') + '_cartaceo.pdf'; }
+function creaCartaceo(m, dati, nomeOdt){
+  return cartLeggiD(m, dati).then(function(D){ return new File([cartPdf(D)], cartNome(nomeOdt), {type: 'application/pdf'}); });
+}
 
-// bottone "🖨 Stampa formato cartaceo"
-function stampaCartaceo(m, dati, nomeOdt){
+// v1.01 (15/12): TESTI MODIFICABILI prima della stampa. Si salvano nel verbale (dati.__cart) cosi' "Apri di nuovo" li ritrova.
+var CART_TESTI = [['articolo', 'Articolo violato', 1], ['violazione', 'Testo della violazione', 9], ['dichiara', 'Dichiarazioni del trasgressore', 3], ['accessorie', 'Sanzioni accessorie', 2]];
+var cartCorrente = null;   // {m, dati, nome, D}
+function cartPrepara(m, dati, nomeOdt){
+  var box = document.getElementById('esitoTesti');
+  cartCorrente = null;
+  box.innerHTML = '<div class="ct-attesa">⏳ Preparo il testo del verbale...</div>';
+  box.style.display = '';
+  return cartLeggiD(m, dati).then(function(D){
+    var salvati = dati && dati.__cart;
+    if (salvati) CART_TESTI.forEach(function(t){ if (typeof salvati[t[0]] === 'string') D[t[0]] = salvati[t[0]].toUpperCase(); });
+    cartCorrente = {m: m, dati: dati, nome: nomeOdt, D: D};
+    var h = '<div class="ct-nota">Controlla il testo: puoi correggerlo qui. Sul verbale va tutto in MAIUSCOLO e il carattere si stringe da solo per stare nel foglio.</div>';
+    CART_TESTI.forEach(function(t){
+      var v = D[t[0]] || '';
+      h += '<label class="ct-campo"><span>' + t[1] + '</span>' + (t[2] > 1
+        ? '<textarea id="ct_' + t[0] + '" rows="' + t[2] + '">' + esc(v) + '</textarea>'
+        : '<input type="text" id="ct_' + t[0] + '" value="' + esc(v) + '">') + '</label>';
+    });
+    box.innerHTML = h;
+  }).catch(function(e){
+    box.innerHTML = '<div class="ct-attesa">Formato cartaceo non riuscito (' + esc(e.message || e) + ').</div>';
+    throw e;
+  });
+}
+// legge i testi corretti, li mette in maiuscolo e li ricorda nel verbale fatto
+function cartTestiCorretti(){
+  var c = cartCorrente, salva = {};
+  CART_TESTI.forEach(function(t){
+    var el = document.getElementById('ct_' + t[0]);
+    if (!el) return;
+    var v = el.value.toUpperCase().replace(/[ \t]+\n/g, '\n').trim();
+    c.D[t[0]] = v; salva[t[0]] = v;
+  });
+  c.D.acc_si = !!c.D.accessorie && !/^(NESSUNA|NO|NON PREVISTA|-+|\/)\.?$/.test(c.D.accessorie);
+  if (c.dati) c.dati.__cart = salva;
+  try {
+    var f = leggiLS('verbali_fatti', []);
+    for (var i = 0; i < f.length; i++) if (f[i].file === c.nome) { f[i].dati = f[i].dati || {}; f[i].dati.__cart = salva; scriviLS('verbali_fatti', f); break; }
+  } catch(e){}
+  return c.D;
+}
+
+// bottone "🖨 Stampa verbale (fronte e retro)"
+function stampaCartaceo(){
   var b = document.getElementById('esitoCartaceo');
-  if (b) { b.disabled = true; b.textContent = '⏳ Preparo il verbale cartaceo...'; }
-  creaCartaceo(m, dati, nomeOdt).then(function(file){
+  if (!cartCorrente) return;
+  if (b) { b.disabled = true; b.textContent = '⏳ Preparo il verbale...'; }
+  Promise.resolve().then(function(){
+    var D = cartTestiCorretti();
+    var file = new File([cartPdf(D)], cartNome(cartCorrente.nome), {type: 'application/pdf'});
     STAMPA.pdf = file; STAMPA.nome = file.name;
     chiudiEsito();
     apriPdf(URL.createObjectURL(file), file.name, true);
     $('ltScarica').setAttribute('download', file.name);
   }).catch(function(e){
     $('esitoTesto').textContent = 'Formato cartaceo non riuscito (' + (e.message || e) + ').';
-  }).then(function(){ if (b) { b.disabled = false; b.textContent = '🖨 Stampa formato cartaceo (fronte e retro)'; } });
+  }).then(function(){ if (b) { b.disabled = false; b.textContent = '🖨 Stampa verbale (fronte e retro)'; } });
 }

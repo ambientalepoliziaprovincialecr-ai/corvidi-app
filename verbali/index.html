@@ -53,6 +53,14 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .campo label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
 .campo input[type=text],.campo textarea{width:100%;min-height:46px;border:1px solid var(--border);border-radius:9px;padding:10px;font-size:16px;font-weight:600;color:var(--ink);background:#fbfcfc;outline:none;font-family:inherit}
 .campo textarea{min-height:90px;resize:vertical}
+.campo input[type=text],.campo textarea{text-transform:uppercase}
+#esitoTesti{margin:4px 0 12px}
+#esitoTesti .ct-nota{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+#esitoTesti .ct-attesa{font-size:14px;color:var(--muted);margin-bottom:8px}
+#esitoTesti .ct-campo{display:block;margin-bottom:8px}
+#esitoTesti .ct-campo span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px}
+#esitoTesti input,#esitoTesti textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px;font-size:15px;font-weight:600;font-family:inherit;text-transform:uppercase;color:var(--ink);background:#fbfcfc;resize:vertical}
+body.notte #esitoTesti input,body.notte #esitoTesti textarea{background:#121c1f;color:var(--ink)}
 .campo input:focus,.campo textarea:focus{border-color:var(--accent);background:#fff}
 .spunta{display:flex;align-items:flex-start;gap:10px;font-size:15px;padding:6px 0}
 .spunta input{width:24px;height:24px;flex-shrink:0;margin-top:1px}
@@ -65,7 +73,7 @@ h1{font-size:20px;font-weight:700;margin-top:2px;line-height:1.25}
 .titolo-mod{font-size:13px;color:var(--muted);margin:2px 0 12px;line-height:1.4}
 .indietro{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px}
 #esito{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px}
-#esito .box{background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%}
+#esito .box{background:#fff;border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
 #esito h3{font-size:18px;margin-bottom:6px}
 #esito p{font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.45;white-space:pre-line}
 #esito .btn{width:100%;margin-bottom:8px}
@@ -164,7 +172,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 18e · 14/12 · sospensione breve: riquadro BREVE o PREFETTO? + MyPay in Firefox (PC)</div>
+    <div class="stato" style="margin-top:-4px">Versione 19 · 15/12 · solo formato cartaceo, testo modificabile, tutto in MAIUSCOLO</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -184,7 +192,7 @@ body.notte .voce .num{color:#fff}
   <div class="stato" id="statoModulo"></div>
   <input type="file" id="filePdf" accept="application/pdf,.pdf" multiple style="display:none" onchange="caricaVisure(this.files)">
   <div id="modulo"></div>
-  <p class="nota">Dopo "Crea verbale" tocca "🖨 Stampa (PDF)": il verbale si apre qui dentro e va alla stampante HP. Senza linea si stampa con Collabora Office. Se il testo è lungo l’app riduce da sola margini e carattere per farlo stare nel foglio (come "Adatta pagina" sul PC): controlla comunque l’anteprima.</p>
+  <p class="nota">Dopo "Crea verbale" controlli il testo (puoi correggerlo) e tocchi "🖨 Stampa verbale": esce il modulo di carta, fronte e retro, tutto in MAIUSCOLO. Il carattere si stringe da solo per stare nel foglio: controlla comunque l’anteprima. Funziona anche senza linea.</p>
 </div>
 <div class="barra" id="barraModulo" style="display:none">
   <button class="btn" onclick="svuota()">🧹 Svuota</button>
@@ -194,8 +202,9 @@ body.notte .voce .num{color:#fff}
 <div id="esito"><div class="box">
   <h3 id="esitoTitolo">Verbale creato</h3>
   <p id="esitoTesto"></p>
+  <div id="esitoTesti" style="display:none"></div>
+  <button class="btn pieno" id="esitoCartaceo">🖨 Stampa verbale (fronte e retro)</button>
   <button class="btn pieno" id="esitoStampa">🖨 Stampa (PDF)</button>
-  <button class="btn pieno" id="esitoCartaceo">🖨 Stampa formato cartaceo (fronte e retro)</button>
   <button class="btn" id="esitoApri">📤 Apri con Collabora (anche senza linea)</button>
   <button class="btn" id="esitoScarica">⬇️ Salva il .odt nella cartella Download</button>
   <button class="btn" onclick="chiudiEsito()">Chiudi</button>
@@ -371,8 +380,8 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 18;
-var NOVITA = ['🖨 NUOVO: dopo “Crea verbale” c’è anche “Stampa formato cartaceo”: il verbale esce come il modulo di carta (dati in blu sulle righe). Sul RETRO il QR per il PagoPA e la Relazione di notifica: stampa il foglio 1, rigira il foglio nella stampante e stampa il foglio 2', '📶 Il formato cartaceo si fa dentro il telefono: funziona anche SENZA linea', '🖨 “Stampa (PDF)” di prima resta uguale'];
+var VERSIONE_APP = 19;
+var NOVITA = ['🖨 Nei verbali di contestazione ora c’è SOLO il formato cartaceo: dopo “Crea verbale” vedi il testo del verbale e puoi CORREGGERLO, poi “Stampa verbale” (fronte e retro)', '🔠 Tutto quello che scrivi va in MAIUSCOLO, anche se lo scrivi minuscolo', '📏 Se il testo è lungo il carattere si stringe da solo per restare nel foglio', '📤 “Apri di nuovo” nei Verbali fatti ritrova anche le correzioni']; 
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
@@ -504,7 +513,7 @@ function leggiDati(){
   for (var i = 0; i < m.campi.length; i++) {
     var c = m.campi[i], el = document.getElementById('c_' + c.Name);
     if (!el) continue;
-    d[c.Name] = c.Type === 'Checkbox' ? el.checked : el.value;
+    d[c.Name] = c.Type === 'Checkbox' ? el.checked : String(el.value).toUpperCase();   // v19: tutto in MAIUSCOLO
   }
   return d;
 }
@@ -729,7 +738,8 @@ function compilaContent(xml, dati){
   xml = xml.split('</office:automatic-styles>').join(stileGrassetto + '</office:automatic-styles>');
   for (var nome in dati) {
     if (typeof dati[nome] === 'boolean') continue;
-    var valore = escXml(String(dati[nome]).trim());
+    if (nome.indexOf('__') === 0) continue;   // dati interni (__cart, __saldo...)
+    var valore = escXml(String(dati[nome]).trim().toUpperCase());
     var re = new RegExp('(field:fieldmark-start text:name="' + escRe(nome) + '"[\\s\\S]*?field:fieldmark-separator/>)[\\s\\S]*?(<field:fieldmark-end/>)', 'g');
     xml = xml.replace(re, function(t, a, b){ return a + '<text:span text:style-name="VerbaleBoldFill">' + valore + '</text:span>' + b; });
   }
@@ -820,6 +830,21 @@ function nomeFile(modulo, dati){
   var base = n ? 'Verbale_' + n : 'Verbale_' + modulo.num + '_' + ts;
   return base.replace(/[\\\/:*?"<>|]/g, '_') + '.odt';
 }
+// v19 (15/12): nei verbali di contestazione si usa SOLO il formato cartaceo (testo modificabile prima di stampare);
+// negli altri moduli (sequestri, ispezioni...) restano Stampa (PDF), Collabora e .odt
+function mostraEsito(m, dati, nome, testo){
+  var cart = cartAdatto(m);
+  ['esitoStampa', 'esitoApri', 'esitoScarica'].forEach(function(id){ $(id).style.display = cart ? 'none' : ''; });
+  $('esitoCartaceo').style.display = cart ? '' : 'none';
+  $('esitoTesti').style.display = cart ? '' : 'none';
+  $('esitoTesti').innerHTML = '';
+  $('esitoTesto').textContent = testo;
+  $('esito').style.display = 'flex';
+  if (cart) {
+    $('esitoCartaceo').disabled = true;
+    cartPrepara(m, dati, nome).then(function(){ $('esitoCartaceo').disabled = false; }, function(){ $('esitoCartaceo').disabled = true; });
+  }
+}
 function creaVerbale(){
   if (!modCorrente) return;
   if (!ZIP_MODELLI) { alert('I modelli non sono ancora caricati: serve la linea la prima volta.'); return; }
@@ -830,14 +855,12 @@ function creaVerbale(){
     var nome = nomeFile(m, dati);
     ultimoFile = new File([blob], nome, {type: 'application/vnd.oasis.opendocument.text'});
     ultimoVerbale = {m: m, dati: dati, nome: nome};
-    $('esitoCartaceo').style.display = cartAdatto(m) ? '' : 'none';
     registraFatto(m, dati, nome);
     try { salvaMemoria(m, dati); salvaControllo(m, dati); } catch(e){}
     try { localStorage.removeItem('bozza_' + m.id); } catch(e){}
     appenaCreato = JSON.stringify(dati);
     scriviLS('targa_rapida', '');   // veicolo finito: la casella in alto riparte vuota per il prossimo   // il verbale e' tra i "Verbali fatti": la prossima volta il modulo riparte pulito
-    $('esitoTesto').textContent = nome + ' — tocca "🖨 Stampa (PDF)".' + avvisoAdatta(m, dati);
-    $('esito').style.display = 'flex';
+    mostraEsito(m, dati, nome, cartAdatto(m) ? nome + ' — controlla il testo e tocca "🖨 Stampa verbale".' : nome + ' — tocca "🖨 Stampa (PDF)".' + avvisoAdatta(m, dati));
   }).catch(function(e){ alert('Errore nella creazione: ' + e.message); })
   .then(function(){ $('btnCrea').disabled = false; $('btnCrea').textContent = '📄 Crea verbale'; });
 }
@@ -857,7 +880,7 @@ function chiudiEsito(){ $('esito').style.display = 'none'; }
 $('esitoApri').onclick = apriFile;
 $('esitoStampa').onclick = function(){ if (ultimoVerbale) stampaVerbale(ultimoVerbale.m, ultimoVerbale.dati, ultimoVerbale.nome); };
 $('esitoScarica').onclick = scaricaFile;
-$('esitoCartaceo').onclick = function(){ if (ultimoVerbale) stampaCartaceo(ultimoVerbale.m, ultimoVerbale.dati, ultimoVerbale.nome); };
+$('esitoCartaceo').onclick = function(){ stampaCartaceo(); };
 
 // ── VERBALI FATTI (solo su questo telefono) ──────────
 function trovaValore(m, dati, re){
@@ -930,8 +953,7 @@ function rifaiFatto(i){
   creaOdt(MODULI[v.id], v.dati).then(function(blob){
     ultimoFile = new File([blob], v.file, {type: 'application/vnd.oasis.opendocument.text'});
     ultimoVerbale = {m: MODULI[v.id], dati: v.dati, nome: v.file};
-    $('esitoCartaceo').style.display = cartAdatto(MODULI[v.id]) ? '' : 'none';
-    $('esitoTesto').textContent = v.file; $('esito').style.display = 'flex';
+    mostraEsito(MODULI[v.id], v.dati, v.file, v.file);
   }).catch(function(e){ alert('Errore: ' + e.message); });
 }
 </script>
