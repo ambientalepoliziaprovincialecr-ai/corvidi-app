@@ -307,29 +307,67 @@ function attiConserva(v){ if (!MODULI.length) return true;   // moduli non ancor
 // v19c: la pratica va NELL'APP del collega (script Google, cartella Drive dell'ufficio); il file resta come riserva
 function attiMandaPratica(i){
   var v = leggiLS('verbali_fatti', [])[i]; if (!v) return;
-  var noti = leggiLS('colleghi_pratiche', []), dl = noti.map(function(e){ return '<option value="' + esc(e) + '">'; }).join('');
   apriFoglio('Manda la pratica a un collega',
     '<p class="nota" style="margin-top:0"><b>' + esc((v.targa || '') + ' · ' + v.num + ' ' + v.nomeMod + (v.chi ? ' · ' + v.chi : '')) + '</b></p>' +
-    '<p class="nota">Scrivi l\'email Google del collega (quella con cui entra nell\'app VERBALI). La pratica gli arriva nell\'app, nei <b>Verbali fatti</b>, e lui la finisce dal modulo di dissequestro.</p>' +
-    '<input type="email" id="praticaA" list="praticaColleghi" autocomplete="email" placeholder="nome.cognome@gmail.com" style="width:100%;padding:10px;font-size:16px;border:1px solid var(--border);border-radius:9px;text-transform:none">' +
-    '<datalist id="praticaColleghi">' + dl + '</datalist>' +
-    '<button class="btn pieno largo" style="margin-top:8px" onclick="attiInviaPratica(' + i + ')">📨 Invia nella sua app</button>' +
+    '<p class="nota">Spunta il collega (anche più di uno): la pratica gli arriva nell\'app VERBALI, nei <b>Verbali fatti</b>, e lui la finisce dal modulo di dissequestro.</p>' +
+    '<input type="search" id="praticaCerca" placeholder="🔍 Cerca per nome o email" oninput="attiFiltraColleghi()" style="width:100%;padding:9px;font-size:16px;border:1px solid var(--border);border-radius:9px;text-transform:none">' +
+    '<div id="praticaLista" style="max-height:45vh;overflow:auto;margin:8px 0;border:1px solid var(--border);border-radius:9px;padding:4px 8px"><p class="nota">⏳ Carico l\'elenco dei colleghi...</p></div>' +
+    '<details><summary class="nota">Non è nell\'elenco? Scrivi l\'email</summary><input type="email" id="praticaA" autocomplete="email" placeholder="nome.cognome@gmail.com" style="width:100%;padding:9px;font-size:16px;border:1px solid var(--border);border-radius:9px;text-transform:none;margin-top:6px"></details>' +
+    '<button class="btn pieno largo" style="margin-top:8px" onclick="attiInviaPratica(' + i + ')">📨 Invia ai colleghi spuntati</button>' +
     '<div id="praticaEsito" class="nota" style="margin-top:6px"></div>' +
     '<button class="btn piccolo" style="margin-top:10px" onclick="attiMandaFile(' + i + ')">oppure manda come file allegato a una mail</button>');
+  var salvati = leggiLS('colleghi_elenco', null);
+  if (salvati && salvati.length) attiDisegnaColleghi(salvati);
+  if (!navigator.onLine) { if (!salvati) $('praticaLista').innerHTML = '<p class="nota">Senza linea l\'elenco non si carica: scrivi l\'email qui sotto.</p>'; return; }
+  fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({azione: 'colleghi', sessione: (window.accSessione ? accSessione() : '')})})
+  .then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok || !j.colleghi) throw new Error(j.errore || 'elenco non arrivato');
+    scriviLS('colleghi_elenco', j.colleghi);
+    if ($('praticaLista')) attiDisegnaColleghi(j.colleghi);
+  }).catch(function(e){
+    if (!salvati && $('praticaLista')) $('praticaLista').innerHTML = '<p class="nota">Elenco non disponibile (' + esc(e.message || e) + '): scrivi l\'email qui sotto.</p>';
+  });
+}
+function attiDisegnaColleghi(lista){
+  var box = $('praticaLista'); if (!box) return;
+  var spuntati = {}; box.querySelectorAll('input:checked').forEach(function(c){ spuntati[c.value] = 1; });
+  var usati = leggiLS('colleghi_pratiche', []);
+  lista = lista.slice().sort(function(a, b){ var x = usati.indexOf(a.email), y = usati.indexOf(b.email); if (x < 0) x = 999; if (y < 0) y = 999; return x - y || a.nome.localeCompare(b.nome); });
+  box.innerHTML = lista.map(function(c){
+    return '<label class="collega" style="display:flex;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--border)"><input type="checkbox" value="' + esc(c.email) + '"' + (spuntati[c.email] ? ' checked' : '') + ' style="width:22px;height:22px">' +
+      '<span><b>' + esc(c.nome) + '</b><br><small style="color:var(--muted)">' + esc(c.email) + '</small></span></label>';
+  }).join('') || '<p class="nota">Nessun collega nell\'elenco.</p>';
+  attiFiltraColleghi();
+}
+function attiFiltraColleghi(){
+  var q = String(($('praticaCerca') || {}).value || '').toLowerCase().trim();
+  document.querySelectorAll('#praticaLista .collega').forEach(function(l){ l.style.display = !q || l.textContent.toLowerCase().indexOf(q) >= 0 ? 'flex' : 'none'; });
 }
 function attiInviaPratica(i){
-  var v = leggiLS('verbali_fatti', [])[i], a = String(($('praticaA') || {}).value || '').trim().toLowerCase(), out = $('praticaEsito');
+  var v = leggiLS('verbali_fatti', [])[i], out = $('praticaEsito');
   if (!v) return;
-  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(a)) { out.textContent = 'Scrivi un\'email valida'; return; }
+  var a = [];
+  document.querySelectorAll('#praticaLista input:checked').forEach(function(c){ a.push(c.value); });
+  var scritta = String(($('praticaA') || {}).value || '').trim().toLowerCase();
+  if (scritta) { if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(scritta)) { out.textContent = 'L\'email scritta non è valida'; return; } if (a.indexOf(scritta) < 0) a.push(scritta); }
+  if (!a.length) { out.textContent = 'Spunta almeno un collega'; return; }
   if (!navigator.onLine) { out.textContent = 'Serve la linea per mandare la pratica'; return; }
   out.textContent = '⏳ Invio...';
-  fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify({azione: 'pratica_invia', a: a, pratica: v, sessione: (window.accSessione ? accSessione() : '')})})
-  .then(function(r){ return r.json(); }).then(function(j){
-    if (!j.ok) throw new Error(j.errore || 'invio non riuscito');
-    var noti = leggiLS('colleghi_pratiche', []).filter(function(e){ return e !== a; }); noti.unshift(a); scriviLS('colleghi_pratiche', noti.slice(0, 20));
-    out.innerHTML = '✅ <b>Mandata a ' + esc(a) + '</b>: la trova nell\'app VERBALI alla prossima apertura.';
-  }).catch(function(e){ out.textContent = '❌ Non mandata: ' + (e.message || e); });
+  var ok = [], ko = [];
+  a.reduce(function(p, em){
+    return p.then(function(){
+      return fetch(IA_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({azione: 'pratica_invia', a: em, pratica: v, sessione: (window.accSessione ? accSessione() : '')})})
+      .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.errore || 'non riuscito'); ok.push(em); })
+      .catch(function(e){ ko.push(em + ' (' + (e.message || e) + ')'); });
+    });
+  }, Promise.resolve()).then(function(){
+    var noti = leggiLS('colleghi_pratiche', []).filter(function(e){ return ok.indexOf(e) < 0; }); scriviLS('colleghi_pratiche', ok.concat(noti).slice(0, 20));
+    var elenco = leggiLS('colleghi_elenco', []), nome = function(e){ for (var k = 0; k < elenco.length; k++) if (elenco[k].email === e) return elenco[k].nome; return e; };
+    out.innerHTML = (ok.length ? '✅ <b>Mandata a ' + esc(ok.map(nome).join(', ')) + '</b>: la trova nell\'app VERBALI alla prossima apertura.' : '') +
+      (ko.length ? '<br>❌ Non mandata a: ' + esc(ko.join(', ')) : '');
+  });
 }
 // all'apertura dell'app (con la linea e l'accesso fatto): arrivano le pratiche mandate dai colleghi
 function attiControllaArrivi(){

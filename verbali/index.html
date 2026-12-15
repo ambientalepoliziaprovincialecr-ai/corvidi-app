@@ -182,7 +182,7 @@ body.notte .voce .num{color:#fff}
     <div class="gruppi" id="gruppi"></div>
     <input id="cerca" type="search" placeholder="Cerca: articolo, parola, es. cintura, 186, casco" autocomplete="off" oninput="disegnaElenco()">
     <div class="stato" id="statoModelli">Caricamento modelli...</div>
-    <div class="stato" style="margin-top:-4px">Versione 19c · 15/12 · atti collegati per sequestri e fermi + dissequestro e fine fermo da un verbale fatto, pratica mandata nell'app di un collega</div>
+    <div class="stato" style="margin-top:-4px">Versione 19d · 15/12 · pratica al collega: scegli dall'elenco dei colleghi e spunta</div>
     <div id="documenti"></div>
     <div id="preferiti" class="preferiti"></div>
     <div id="elenco"></div>
@@ -394,13 +394,13 @@ function applicaNotte(on){
 function cambiaNotte(){ var on = !document.body.classList.contains('notte'); scriviLS('notte', on); applicaNotte(on); }
 applicaNotte(leggiLS('notte', false));
 // 04/12 v13: avviso "aggiornata" la prima volta che si apre una versione nuova
-var VERSIONE_APP = 19.6;   // 19b (le novità si rivedono una volta)
-var NOVITA = ['📂 NUOVO: nei moduli “Dissequestro 193” e “Dissequestro e nulla-osta” (anche per la FINE DEL FERMO) c’è il bottone “Dati da un verbale fatto”: scegli il verbale e il modulo si riempie da solo, tu completi il resto. I verbali con sequestro o fermo restano sul dispositivo per un anno. Se il dissequestro lo fa un collega: “✉️ Manda a collega” (in Verbali fatti), scrivi la sua email e la pratica gli arriva da sola nella sua app VERBALI', '📎 NUOVO: nei verbali con SEQUESTRO o FERMO (193, fermi, confische, monopattini, fermo fiscale) dopo “Crea verbale” trovi gli ATTI COLLEGATI già compilati (sequestro/fermo, autocertificazione, dissequestro 193): tocca per controllarli e correggerli, togli la spunta se non servono. Si stampano in fondo al verbale, nello stesso PDF', '🖨 Nei verbali di contestazione ora c’è SOLO il formato cartaceo: dopo “Crea verbale” vedi il testo del verbale e puoi CORREGGERLO, poi “Stampa verbale” (fronte e retro)', '🔠 Tutto quello che scrivi va in MAIUSCOLO, anche se lo scrivi minuscolo', '📏 Se il testo è lungo il carattere si stringe da solo per restare nel foglio', '📤 “Apri di nuovo” nei Verbali fatti ritrova anche le correzioni']; 
+var VERSIONE_APP = 19.7;   // 19b (le novità si rivedono una volta)
+var NOVITA = ['📂 NUOVO: nei moduli “Dissequestro 193” e “Dissequestro e nulla-osta” (anche per la FINE DEL FERMO) c’è il bottone “Dati da un verbale fatto”: scegli il verbale e il modulo si riempie da solo, tu completi il resto. I verbali con sequestro o fermo restano sul dispositivo per un anno. Se il dissequestro lo fa un collega: “✉️ Manda a collega” (in Verbali fatti), spunta il collega dall’elenco e la pratica gli arriva da sola nella sua app VERBALI', '📎 NUOVO: nei verbali con SEQUESTRO o FERMO (193, fermi, confische, monopattini, fermo fiscale) dopo “Crea verbale” trovi gli ATTI COLLEGATI già compilati (sequestro/fermo, autocertificazione, dissequestro 193): tocca per controllarli e correggerli, togli la spunta se non servono. Si stampano in fondo al verbale, nello stesso PDF', '🖨 Nei verbali di contestazione ora c’è SOLO il formato cartaceo: dopo “Crea verbale” vedi il testo del verbale e puoi CORREGGERLO, poi “Stampa verbale” (fronte e retro)', '🔠 Tutto quello che scrivi va in MAIUSCOLO, anche se lo scrivi minuscolo', '📏 Se il testo è lungo il carattere si stringe da solo per restare nel foglio', '📤 “Apri di nuovo” nei Verbali fatti ritrova anche le correzioni']; 
 (function(){
   var vista = leggiLS('versione_vista', 0);
   if (vista >= VERSIONE_APP) return;
   var box = $('novita'); if (!box) return;
-  box.innerHTML = '<b>🆕 App aggiornata (versione ' + (VERSIONE_APP === 19.6 ? '19c' : VERSIONE_APP) + ')</b>' + NOVITA.join('<br>') + '<button class="btn" onclick="chiudiNovita()">Ho capito</button>';
+  box.innerHTML = '<b>🆕 App aggiornata (versione ' + (VERSIONE_APP === 19.7 ? '19d' : VERSIONE_APP) + ')</b>' + NOVITA.join('<br>') + '<button class="btn" onclick="chiudiNovita()">Ho capito</button>';
   box.style.display = 'block';
 })();
 function chiudiNovita(){ scriviLS('versione_vista', VERSIONE_APP); $('novita').style.display = 'none'; }
