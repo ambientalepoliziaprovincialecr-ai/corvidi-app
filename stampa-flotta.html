@@ -1,5 +1,42 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="it"><head>
+<script>
+/* GUARDIA ACCESSO (21/12/2026) — uguale in tutte le app.
+   Se l'accesso Google e' scaduto o non e' ancora fatto, la pagina
+   NON manda piu' richieste ai fogli con la chiave vuota ("null"):
+   risponde da sola come avrebbe risposto il foglio ("Accesso non
+   autorizzato"), cosi' l'app si comporta come prima ma nel registro
+   "Tentativi accesso" non finiscono piu' righe "(sconosciuto)". */
+(function () {
+  if (!window.fetch || window.__guardiaAccesso) return;
+  window.__guardiaAccesso = true;
+  var fetchOriginale = window.fetch.bind(window);
+  var VUOTO_URL = /[?&]idToken=(null|undefined)?(&|$)/;
+  var VUOTO_BODY = /"idToken"\s*:\s*(null|"null"|"undefined"|"")|(^|&)idToken=(null|undefined)?(&|$)/;
+  function versoIFogli(url) { return /script\.google(usercontent)?\.com\//.test(url); }
+  function chiaveVuota(url, opz) {
+    if (VUOTO_URL.test(url)) return true;
+    var b = opz && opz.body;
+    return typeof b === 'string' && VUOTO_BODY.test(b);
+  }
+  window.fetch = function (risorsa, opz) {
+    try {
+      var url = typeof risorsa === 'string' ? risorsa : (risorsa && risorsa.url) || '';
+      if (versoIFogli(url) && chiaveVuota(url, opz)) {
+        var risposta = {
+          ok: false, success: false, status: 'error',
+          message: 'Accesso non autorizzato', error: 'Accesso non autorizzato',
+          motivo: 'Accesso scaduto: rientra con Google'
+        };
+        return Promise.resolve(new Response(JSON.stringify(risposta), {
+          status: 200, headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+    } catch (e) {}
+    return fetchOriginale(risorsa, opz);
+  };
+})();
+</script><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stampa Flotta — PP Cremona</title>
