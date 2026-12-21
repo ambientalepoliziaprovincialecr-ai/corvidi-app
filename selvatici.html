@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
         4. Aggiungi il <strong>punto GPS</strong> se vuoi salvare la posizione esatta del ritrovamento<br>
         5. Hai due possibilità:<br>
         &nbsp;&nbsp;• <strong>💾 Salva bozza</strong> — se sei sul campo e stamperai più tardi in ufficio<br>
-        &nbsp;&nbsp;• <strong>🔬 Registra consegna</strong> — se hai la stampante a disposizione subito, i dati vengono inviati subito al foglio, in forma anonima (solo iniziali del consegnante)
+        &nbsp;&nbsp;• <strong>🔬 Registra consegna</strong> — se hai la stampante a disposizione subito, i dati vengono inviati subito al foglio, il nome del consegnante resta completo per 2 giorni, poi restano solo le prime 3 lettere di cognome e nome
       </div>
     </div>
 
@@ -354,7 +354,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
 
     <div class="istr-section">
       <div class="istr-title">🔒 Protezione dei dati personali</div>
-      <div class="istr-text">Il <strong>verbale cartaceo</strong> contiene tutti i dati del cittadino (nome, indirizzo, telefono) e va archiviato in Comando secondo le procedure ordinarie. Nel <strong>foglio digitale</strong> restano invece solo dati minimi: iniziali del consegnante, comune, telefono — mai nome completo o indirizzo. Ogni pratica ha un <strong>numero univoco</strong> (es. CRAS-2026-045) stampato sul verbale, che permette di ritrovare il documento cartaceo corrispondente.</div>
+      <div class="istr-text">Il <strong>verbale cartaceo</strong> contiene tutti i dati del cittadino (nome, indirizzo, telefono) e va archiviato in Comando secondo le procedure ordinarie. Nel <strong>foglio digitale</strong> restano invece solo dati minimi: comune e, per 2 giorni, nome e telefono del consegnante; poi del nome restano solo le prime 3 lettere di cognome e nome e il telefono perde le ultime 3 cifre — mai l’indirizzo. Ogni pratica ha un <strong>numero univoco</strong> (es. CRAS-2026-045) stampato sul verbale, che permette di ritrovare il documento cartaceo corrispondente.</div>
     </div>
 
     <div class="istr-section">
@@ -594,7 +594,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
   </div>
   <div class="form-group">
     <label class="form-label">Chi ha consegnato il capo <span class="req">*</span></label>
-    <input type="text" class="form-input" id="zooConsegnante">
+    <input type="text" class="form-input" id="zooConsegnante" placeholder="COGNOME NOME">
   </div>
   <div class="form-group">
     <label class="form-label">Ore impiegate <span class="req">*</span></label>
@@ -680,7 +680,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
   </div>
   <div class="form-group">
     <label class="form-label">Chi ha consegnato il selvatico <span class="req">*</span></label>
-    <input type="text" class="form-input" id="crasConsegnante">
+    <input type="text" class="form-input" id="crasConsegnante" placeholder="COGNOME NOME">
   </div>
   <div class="form-group">
     <label class="form-label">Cellulare del consegnante <span class="req">*</span></label>
@@ -881,7 +881,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
     <div class="form-group">
       <label class="form-label">Chi ha consegnato il selvatico</label>
-      <input type="text" class="form-input" id="editConsegnante">
+      <input type="text" class="form-input" id="editConsegnante" placeholder="COGNOME NOME">
     </div>
     <div class="form-group">
       <label class="form-label">Cellulare del consegnante</label>
@@ -987,7 +987,7 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
     <div class="form-group">
       <label class="form-label">Chi ha consegnato</label>
-      <input type="text" class="form-input" id="editIzpConsegnante">
+      <input type="text" class="form-input" id="editIzpConsegnante" placeholder="COGNOME NOME">
     </div>
     <div class="form-group">
       <label class="form-label">Note</label>
