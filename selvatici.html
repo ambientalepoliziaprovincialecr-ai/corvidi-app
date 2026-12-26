@@ -549,15 +549,18 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <button onclick="installApp()">INSTALLA</button>
   </div>
   <button onclick="var mi=document.getElementById('modalIstruzioni');mi.style.display='flex';mi.style.alignItems='flex-start';" style="min-height:48px;width:100%;padding:11px;background:rgba(39,174,96,0.08);border:1px solid rgba(39,174,96,0.3);border-radius:10px;color:#ffeb3b;font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;margin-bottom:12px;">ℹ️ &nbsp;Istruzioni</button>
-  <div class="stats-row" style="grid-template-columns:1fr 1fr 1fr;">
+  <div class="stats-row" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px;">
     <div class="stat-card"><div class="num" id="statZoo">—</div><div class="label">Zooprofilassi</div></div>
     <div class="stat-card" style="border-color:rgba(230,126,34,0.35);"><div class="num" id="statCarcasse" style="color:#e67e22;">—</div><div class="label">Carcasse IZP</div></div>
-    <div class="stat-card total"><div class="num" id="statTot">—</div><div class="label">Totale</div></div>
+    <div class="stat-card total"><div class="num" id="statTot">—</div><div class="label">Totale animali</div></div>
   </div>
-  <div class="stats-row" style="margin-top:8px;">
+  <div class="stats-row" style="grid-template-columns:1fr 1fr;margin-top:0;margin-bottom:8px;">
     <div class="stat-card" style="border-color:rgba(39,174,96,0.35);"><div class="num" id="statConsegnati" style="color:#ffeb3b;">—</div><div class="label">Consegnati CRAS</div></div>
     <div class="stat-card" style="border-color:rgba(41,128,185,0.35);"><div class="num" id="statLiberati" style="color:#5dade2;">—</div><div class="label">Liberati</div></div>
+    <div class="stat-card" style="border-color:rgba(192,57,43,0.45);"><div class="num" id="statDeceduti" style="color:#e07060;">—</div><div class="label">Deceduti, gestiti in IZP</div></div>
+    <div class="stat-card total"><div class="num" id="statCrasTot">—</div><div class="label">Totale CRAS</div></div>
   </div>
+  <div id="statDettaglio" style="font-size:13px;line-height:1.5;text-align:center;color:rgba(255,235,59,0.92);margin-bottom:20px;"></div>
   <div class="section-title">Nuova registrazione</div>
   <div class="main-buttons">
     <button class="btn-main zoo" onclick="vai('screenZoo')">
@@ -856,6 +859,10 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <div class="form-group">
       <label class="form-label">Note aggiuntive (opzionale)</label>
       <textarea class="form-textarea" id="decessoNoteExtra"></textarea>
+    </div>
+    <div class="form-group" id="decessoQuantiGroup" style="display:none;">
+      <label class="form-label" id="decessoQuantiLabel">Quanti animali sono morti</label>
+      <input type="number" class="form-input" id="decessoQuanti" min="1" step="1" value="1">
     </div>
     <div style="display:flex;gap:10px;margin-top:16px;">
       <button onclick="chiudiModalDecesso()" style="flex:1;padding:12px;background:rgba(255,235,59,0.08);border:1px solid rgba(255,235,59,0.2);border-radius:8px;color:#ffeb3b;cursor:pointer;">Annulla</button>
@@ -1726,9 +1733,14 @@ async function invia(payload){
   loading(true);
   try{
     payload.idToken = idTokenCorrente;
+    // Codice unico della scheda: se viene rimandata, il foglio la riconosce e non crea doppioni
+    if((payload.tipo==='ZOO'||payload.tipo==='CRAS') && !payload.idInvio) payload.idInvio = Date.now()+'-'+Math.random().toString(36).slice(2,10);
     var res=await fetch(URL_GS,{method:'POST',body:JSON.stringify(payload)});
     var d=await res.json();
-    if(d.status==='ok'){ultimoNumeroPraticaGenerato=d.numeroPratica||'';toast('✅ Registrazione salvata!');return true;}
+    if(d.status==='ok'){ultimoNumeroPraticaGenerato=d.numeroPratica||'';
+      if(d.numeroCambiato) toast('⚠️ Il numero '+d.numeroCambiato+' era già usato: scheda registrata come '+d.numeroPratica+'. Correggi il numero sul foglio stampato.', true);
+      else toast('✅ Registrazione salvata!');
+      return true;}
     else{toast('Errore: '+(d.message||'?'),true);return false;}
   }
   catch(e){
@@ -1748,13 +1760,23 @@ async function invia(payload){
 
 async function loadStats(){
   try{var res=await fetch(URL_GS+'?action=stats&idToken=' + encodeURIComponent(idTokenCorrente));var d=await res.json();
-    var consegnati=d.crasCons??0, liberati=d.crasLib??0, zoo=d.zoo??0, carcasse=d.totaleCarcasse??0;
+    var consegnati=d.crasCons??0, liberati=d.crasLib??0, deceduti=d.crasDeceduti??0, senza=d.crasNoEsito??0, zoo=d.zoo??0, carcasse=d.totaleCarcasse??0;
+    var totCras=consegnati+liberati+deceduti+senza;
     document.getElementById('statZoo').textContent=zoo;
     document.getElementById('statCarcasse').textContent=carcasse;
-    document.getElementById('statTot').textContent=(zoo+consegnati+liberati);
+    document.getElementById('statTot').textContent=d.totaleAnimali??(zoo+consegnati+liberati);
     document.getElementById('statConsegnati').textContent=consegnati;
-    document.getElementById('statLiberati').textContent=liberati;}
-  catch(e){['statZoo','statCarcasse','statTot','statConsegnati','statLiberati'].forEach(function(id){document.getElementById(id).textContent='—';});}
+    document.getElementById('statLiberati').textContent=liberati;
+    document.getElementById('statDeceduti').textContent=deceduti;
+    document.getElementById('statCrasTot').textContent=totCras;
+    var righe='';
+    if(d.righeCons!==undefined){
+      righe='CRAS: '+d.cras+' interventi = '+d.righeCons+' consegnati + '+d.righeLib+' liberati + '+d.righeDec+' deceduti'+(d.righeNoEsito?' + '+d.righeNoEsito+' senza esito':'');
+      if(senza) righe+='<br>⚠️ '+senza+(senza===1?' animale':' animali')+' senza esito, da completare nel foglio';
+      if(d.izpDaCras) righe+='<br>I '+d.izpDaCras+' deceduti sono già dentro Zooprofilassi: nel totale contano una volta sola';
+    }
+    document.getElementById('statDettaglio').innerHTML=righe;}
+  catch(e){['statZoo','statCarcasse','statTot','statConsegnati','statLiberati','statDeceduti','statCrasTot'].forEach(function(id){document.getElementById(id).textContent='—';});document.getElementById('statDettaglio').textContent='';}
 }
 
 async function loadStorico(){
@@ -3062,6 +3084,11 @@ function apriModalDecesso(idx){
   document.getElementById('decessoInfoAnimale').textContent =
     (r.animale||'—')+' — N. Pratica '+(r.numeroPratica||'—')+' — '+(r.dataOra||'');
   document.getElementById('decessoNoteExtra').value = '';
+  var capi = parseInt(r.nCapi)||1;
+  document.getElementById('decessoQuantiGroup').style.display = capi>1 ? 'block' : 'none';
+  document.getElementById('decessoQuantiLabel').textContent = 'Quanti animali sono morti (su '+capi+')';
+  document.getElementById('decessoQuanti').max = capi;
+  document.getElementById('decessoQuanti').value = capi>1 ? '' : 1;
   document.getElementById('modalDecesso').style.display = 'flex';
 }
 
@@ -3074,8 +3101,11 @@ var decessoInCorso = false;
 async function confermaSegnalazioneDecesso(){
   if(decessoInCorso){ return; } // blocca doppio click
   if(!decessoRecordCorrente){ toast('Errore: nessuna pratica selezionata', true); return; }
-  decessoInCorso = true;
   var r = decessoRecordCorrente;
+  var capiPratica = parseInt(r.nCapi)||1;
+  var nDeceduti = capiPratica>1 ? parseInt(document.getElementById('decessoQuanti').value) : 1;
+  if(!(nDeceduti>=1 && nDeceduti<=capiPratica)){ toast('Scrivi quanti animali sono morti (da 1 a '+capiPratica+')', true); return; }
+  decessoInCorso = true;
   var noteExtra = document.getElementById('decessoNoteExtra').value.trim();
 
   loading(true);
@@ -3098,13 +3128,16 @@ async function confermaSegnalazioneDecesso(){
       gps: '',
       gpsMaps: '',
       note: noteFinal,
-      moltiplicatore: 1,
+      moltiplicatore: nDeceduti,
+      nCapi: nDeceduti,
       inseritoDa: utenteLoggato
     };
 
     var ok = await invia(payload);
     if(ok){
-      await segnalaDecessoSuCras(r.numeroPratica, numPraticaIzp);
+      if(ultimoNumeroPraticaGenerato) numPraticaIzp = ultimoNumeroPraticaGenerato; // il numero vero dato dal foglio
+      await segnalaDecessoSuCras(r.numeroPratica, numPraticaIzp, nDeceduti);
+      loadStats();
       toast('☠️ Decesso registrato in IZP: '+numPraticaIzp);
       chiudiModalDecesso();
       cercaPersonaCras(); // ricarica risultati per aggiornare lo stato "già segnalato"
@@ -3122,15 +3155,17 @@ async function confermaSegnalazioneDecesso(){
 async function ottieniNumeroPraticaIzp(){
   var res = await fetch(URL_GS, {method:'POST', body:JSON.stringify({tipo:'GET_NUM_PRATICA', categoria:'ZOO', idToken:idTokenCorrente})});
   var d = await res.json();
-  return d.numeroPratica || ('IZP-'+new Date().getFullYear()+'-???');
+  if(!d.numeroPratica) throw new Error(d.message||'numero pratica non assegnato'); // mai registrare con "???"
+  return d.numeroPratica;
 }
 
-async function segnalaDecessoSuCras(numPraticaCras, numPraticaIzp){
+async function segnalaDecessoSuCras(numPraticaCras, numPraticaIzp, nDeceduti){
   try {
     await fetch(URL_GS, {method:'POST', body:JSON.stringify({
       tipo:'SEGNALA_DECESSO_CRAS',
       numeroPraticaCras: numPraticaCras,
       numeroPraticaIzp: numPraticaIzp,
+      nDeceduti: nDeceduti,
       idToken: idTokenCorrente
     })});
   } catch(e) { /* non bloccante */ }
@@ -3331,15 +3366,15 @@ async function stampaBozzeCategoria(categoria) {
   // la rimozione di eventuali bozze già registrate in precedenza.
   setTimeout(async function() {
     loading(true);
-    var nonRimosse = 0;
+    var nonRimosse = 0, nonRegistrate = [];
     try {
       for(var i=0; i<bozzeDaStampare.length; i++) {
         var b = bozzeDaStampare[i];
-        if (b.tipo === 'CRAS_BOZZA') {
-          await registraDeidCras(b, b.numeroPratica, true);
-        } else {
-          await registraDeidZoo(b, b.numeroPratica, true);
-        }
+        var registrata = (b.tipo === 'CRAS_BOZZA')
+          ? await registraDeidCras(b, b.numeroPratica, true)
+          : await registraDeidZoo(b, b.numeroPratica, true);
+        // Rifiutata dal foglio: la bozza RESTA in lista, altrimenti la scheda andrebbe persa
+        if(!registrata){ nonRegistrate.push(b.numeroPratica); continue; }
         // Segnata SUBITO dopo la registrazione riuscita, prima del tentativo
         // di cancellazione: se la cancellazione fallisce, questa bozza non
         // verrà mai più ri-registrata, solo ritentata in eliminazione.
@@ -3352,7 +3387,9 @@ async function stampaBozzeCategoria(categoria) {
         if(!rimossaS) nonRimosse++;
       }
       aggiornaBadgeBozze();
-      if(nonRimosse>0){
+      if(nonRegistrate.length){
+        toast('⚠️ NON registrate: '+nonRegistrate.join(', ')+'. Sono ancora tra le bozze: riprova tra poco', true);
+      } else if(nonRimosse>0){
         toast('⚠️ Bozze '+etichettaCategoria+' registrate, ma '+nonRimosse+' non ancora rimosse dalla lista (verrà ritentato automaticamente) — NON ristamparle a mano', true);
       } else {
         toast('✅ Bozze '+etichettaCategoria+' registrate!');
