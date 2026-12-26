@@ -405,6 +405,11 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     </div>
 
     <div class="istr-section">
+      <div class="istr-title">🌿 Segnare un animale liberato dal CRAS</div>
+      <div class="istr-text">Quando un animale consegnato al CRAS viene liberato, cerca la pratica nello <strong>Storico CRAS</strong> e tocca <strong>🌿 Segna come liberato</strong>. Scrivi <strong>dove è stato liberato</strong>, la data e, se la pratica ha più animali, quanti ne sono stati liberati. Si può fare in qualsiasi momento, anche dopo mesi: non c'è un limite di tempo.</div>
+    </div>
+
+    <div class="istr-section">
       <div class="istr-title">☠️ Segnalare un decesso in CRAS</div>
       <div class="istr-text">Se un animale consegnato vivo al CRAS decede successivamente, cerca la pratica nello <strong>Storico CRAS</strong> (per numero pratica è il modo più rapido) e tocca <strong>☠️ Segnala decesso</strong>. Il sistema crea automaticamente una nuova registrazione in <strong>IZP</strong> con causa "Naturale", tipo consegna "Carcassa" e riferimento alla pratica CRAS originale, e aggiunge una nota di collegamento sulla pratica CRAS. Lo puoi fare qualsiasi agente, anche da remoto.</div>
     </div>
@@ -867,6 +872,34 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <div style="display:flex;gap:10px;margin-top:16px;">
       <button onclick="chiudiModalDecesso()" style="flex:1;padding:12px;background:rgba(255,235,59,0.08);border:1px solid rgba(255,235,59,0.2);border-radius:8px;color:#ffeb3b;cursor:pointer;">Annulla</button>
       <button onclick="confermaSegnalazioneDecesso()" style="flex:1;padding:12px;background:linear-gradient(135deg,#c0392b,#7a2318);border:none;border-radius:8px;color:#ffeb3b;font-weight:600;cursor:pointer;">☠️ Conferma</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LIBERAZIONE -->
+<div class="modal-overlay" role="dialog" aria-modal="true" id="modalLibera" style="display: none;">
+  <div class="modal-box" style="max-width:420px;">
+    <h2>🌿 Segna come liberato</h2>
+    <h3 id="liberaInfoAnimale" style="margin-bottom:14px;color:rgba(255,235,59,0.92);font-weight:700;font-size:13px;"></h3>
+    <div class="form-group">
+      <label class="form-label" for="liberaLuogo">Dove è stato liberato *</label>
+      <input type="text" class="form-input" id="liberaLuogo" placeholder="Località e comune" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="liberaData">Data della liberazione *</label>
+      <input type="date" class="form-input" id="liberaData">
+    </div>
+    <div class="form-group" id="liberaQuantiGroup" style="display:none;">
+      <label class="form-label" id="liberaQuantiLabel" for="liberaQuanti">Quanti animali sono stati liberati</label>
+      <input type="number" class="form-input" id="liberaQuanti" min="1" step="1">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="liberaNote">Note (opzionale)</label>
+      <textarea class="form-textarea" id="liberaNote"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button onclick="chiudiModalLibera()" style="flex:1;padding:12px;background:rgba(255,235,59,0.08);border:1px solid rgba(255,235,59,0.2);border-radius:8px;color:#ffeb3b;cursor:pointer;">Annulla</button>
+      <button id="btnConfermaLibera" onclick="confermaLiberazione()" style="flex:1;padding:12px;background:linear-gradient(135deg,#27ae60,#17603a);border:none;border-radius:8px;color:#ffeb3b;font-weight:600;cursor:pointer;">🌿 Conferma</button>
     </div>
   </div>
 </div>
@@ -1913,7 +1946,7 @@ function renderRecords(tab){
       var bc=r.causa==='Investito'?'badge-investito':r.causa==='Abbattuto'?'badge-abbattuto':'badge-naturale';
       html+='<div class="record-card"><div class="record-card-top"><div class="record-animale">🦌 '+r.animale+(r.numeroPratica?' &middot; N. '+r.numeroPratica:'')+'</div><div class="record-data">'+r.dataOra+'<br><small>'+r.ore+'h</small></div></div><div class="record-detail">👮 '+r.agente+'<br>📍 '+r.localita+(r.consegnante?'<br>👤 '+r.consegnante:'')+(r.tipoIzp?'<br>📦 '+r.tipoIzp:'')+(r.note?'<br>📝 '+r.note:'')+'</div><span class="badge '+bc+'">'+r.causa+'</span></div>';
     } else {
-      var bc2=r.esito==='Liberato'?'badge-liberato':'badge-consegnato';
+      var bc2=/liber/i.test(r.esito||'')?'badge-liberato':'badge-consegnato';
       html+='<div class="record-card"><div class="record-card-top"><div class="record-animale">🦅 '+r.animale+(r.numeroPratica?' &middot; N. '+r.numeroPratica:'')+'</div><div class="record-data">'+r.dataOra+'<br><small>'+r.ore+'h</small></div></div><div class="record-detail">👮 '+r.agente+'<br>📍 '+r.localita+(r.centroCras?'<br>🏥 '+r.centroCras:'')+(r.consegnante?'<br>👤 '+r.consegnante:'')+(r.luogoLiberazione?'<br>🌿 '+r.luogoLiberazione:'')+(r.note?'<br>📝 '+r.note:'')+'</div><span class="badge '+bc2+'">'+r.esito+'</span><button onclick="stampaVerbale(allRecords.cras['+idx+'])" style="width:100%;margin-top:8px;padding:9px;background:rgba(255,235,59,0.08);border:1px solid rgba(255,235,59,0.2);border-radius:8px;color:#ffeb3b;font-size:12px;letter-spacing:1px;cursor:pointer;">🖨️ Stampa Verbale</button></div>';
     }
   });
@@ -2011,7 +2044,7 @@ function apriCorreggiCentro(idx){
   document.getElementById('editConsegnante').value = (cacheCompleto ? cacheCompleto.consegnante : r.consegnante) || '';
   document.getElementById('editCellulare').value = (cacheCompleto ? cacheCompleto.cellulare : r.cellulare) || '';
   document.getElementById('editCapi').value = r.nCapi || 1;
-  document.getElementById('editEsito').value = (r.esito==='Liberato') ? 'Liberato' : 'Consegnato al CRAS';
+  document.getElementById('editEsito').value = /liber/i.test(r.esito||'') ? 'Liberato' : 'Consegnato al CRAS';
   document.getElementById('editCentro').value = r.centroCras || '';
   document.getElementById('editLuogoLib').value = r.luogoLiberazione || '';
   document.getElementById('editNote').value = r.note || '';
@@ -2633,6 +2666,19 @@ function confermaPosizioneMappa(){
 // ============================================================
 var risultatiCrasCorrenti = [];
 
+// Situazione di una pratica CRAS: quanti animali morti, liberati e ancora al CRAS.
+// Stesse regole del foglio (capiDeceduti_ e capiLiberati_ in Codice.gs).
+function statoCras(r){
+  var capi = parseInt(r.nCapi)||1, note = (r.note||'').toString(), dec = (r.deceduti||'').toString().trim();
+  var m = dec.match(/^DECEDUTI (\d+) SU \d+/i);
+  var morti = m ? Math.min(parseInt(m[1]),capi)
+    : (dec || note.indexOf('Deceduto')!==-1 || note.indexOf('rif. IZP')!==-1) ? capi : 0;
+  var parziali = 0;
+  note.replace(/LIBERATI (\d+) SU \d+/gi, function(_,n){ parziali += parseInt(n); return _; });
+  var liberati = Math.min(capi-morti, /liber/i.test(r.esito||'') ? capi : parziali);
+  return { capi:capi, morti:morti, liberati:liberati, rimasti:capi-morti-liberati, annullata:note.indexOf('❌ ANNULLATA')===0 };
+}
+
 function cercaPersonaCras(){
   var numPraticaFiltro=document.getElementById('searchPersonaNumPratica').value.trim();
   var comune=document.getElementById('searchPersonaComune').value.trim().toUpperCase();
@@ -2695,7 +2741,7 @@ function cercaPersonaCras(){
       var mapsSearch='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(localita);
       gpsLine='<a href="'+mapsSearch+'" target="_blank" class="search-nav-btn">🗺️ Cerca su Maps</a>';
     }
-    var giaSegnalato = (r.note||'').indexOf('Deceduto')!==-1 || (r.note||'').indexOf('rif. IZP')!==-1;
+    var st = statoCras(r);
     html+='<div class="search-result-card">'+
       '<div class="search-result-name">🦅 '+(r.animale||'—')+' &middot; N. '+(r.numeroPratica||'—')+'</div>'+
       '<div class="search-result-detail">📅 '+(r.dataOra||'')+' &middot; 👮 '+(r.agente||'')+
@@ -2704,9 +2750,11 @@ function cercaPersonaCras(){
       (r.cellulare?'<br>📞 '+r.cellulare:'')+
       (r.inseritoDa?'<br>🖊️ Inserito da: '+r.inseritoDa:'')+
       '</div>'+gpsLine+
-      (giaSegnalato
-        ? '<div style="margin-top:8px;font-size:12px;color:#e07060;">☠️ Decesso già segnalato</div>'
-        : '<button onclick="apriModalDecesso('+idx+')" style="width:100%;margin-top:8px;padding:9px;background:rgba(192,57,43,0.15);border:1px solid rgba(192,57,43,0.35);border-radius:8px;color:#e07060;font-size:12px;cursor:pointer;">☠️ Segnala decesso in CRAS</button>')+
+      (st.annullata ? '<div style="margin-top:8px;font-size:12px;color:#e07060;">❌ Pratica annullata</div>' :
+      (st.morti ? '<div style="margin-top:8px;font-size:12px;color:#e07060;">☠️ '+(st.capi>1?'Deceduti '+st.morti+' su '+st.capi:'Decesso già segnalato')+'</div>' : '')+
+      (st.liberati ? '<div style="margin-top:8px;font-size:12px;color:#7dcfaa;">🌿 '+(st.capi>1?'Liberati '+st.liberati+' su '+st.capi:'Liberato')+(r.luogoLiberazione?' — '+r.luogoLiberazione:'')+'</div>' : '')+
+      (st.rimasti>0 && r.numeroPratica ? '<button onclick="apriModalLibera('+idx+')" style="width:100%;margin-top:8px;padding:11px;background:rgba(39,174,96,0.15);border:1px solid rgba(39,174,96,0.45);border-radius:8px;color:#7dcfaa;font-size:13px;cursor:pointer;">🌿 Segna come liberato</button>' : '')+
+      (st.morti<st.capi ? '<button onclick="apriModalDecesso('+idx+')" style="width:100%;margin-top:8px;padding:11px;background:rgba(192,57,43,0.15);border:1px solid rgba(192,57,43,0.35);border-radius:8px;color:#e07060;font-size:13px;cursor:pointer;">☠️ Segnala decesso in CRAS</button>' : ''))+
       '</div>';
   });
   resultsEl.innerHTML=html;
@@ -3077,6 +3125,78 @@ function leggiCacheCompleto(numeroPratica){
 // ============================================================
 var decessoRecordCorrente = null;
 
+var liberaRecordCorrente = null, liberaIdInvio = '', liberaInCorso = false;
+function apriModalLibera(idx){
+  var r = risultatiCrasCorrenti[idx];
+  if(!r){ toast('Errore: pratica non trovata', true); return; }
+  liberaRecordCorrente = r;
+  liberaIdInvio = 'L'+Date.now()+Math.random().toString(36).slice(2,8); // se si riprova, il foglio non la scrive due volte
+  var st = statoCras(r), oggi = new Date();
+  document.getElementById('liberaInfoAnimale').textContent = (r.animale||'—')+' — N. Pratica '+(r.numeroPratica||'—')+' — '+(r.dataOra||'');
+  document.getElementById('liberaLuogo').value = '';
+  document.getElementById('liberaNote').value = '';
+  document.getElementById('liberaData').value = oggi.getFullYear()+'-'+('0'+(oggi.getMonth()+1)).slice(-2)+'-'+('0'+oggi.getDate()).slice(-2);
+  document.getElementById('liberaData').max = document.getElementById('liberaData').value;
+  document.getElementById('liberaQuantiGroup').style.display = st.rimasti>1 ? 'block' : 'none';
+  document.getElementById('liberaQuantiLabel').textContent = 'Quanti animali sono stati liberati (al CRAS ce ne sono '+st.rimasti+')';
+  document.getElementById('liberaQuanti').max = st.rimasti;
+  document.getElementById('liberaQuanti').value = st.rimasti>1 ? '' : 1;
+  document.getElementById('modalLibera').style.display = 'flex';
+}
+
+function chiudiModalLibera(){
+  document.getElementById('modalLibera').style.display = 'none';
+  liberaRecordCorrente = null;
+}
+
+async function confermaLiberazione(){
+  if(liberaInCorso || !liberaRecordCorrente) return;
+  var r = liberaRecordCorrente, st = statoCras(r);
+  var luogo = document.getElementById('liberaLuogo').value.trim();
+  var iso = document.getElementById('liberaData').value;
+  var quanti = st.rimasti>1 ? parseInt(document.getElementById('liberaQuanti').value) : 1;
+  if(!luogo){ toast('Scrivi dove è stato liberato', true); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)){ toast('Scegli la data della liberazione', true); return; }
+  if(iso > document.getElementById('liberaData').max){ toast('La data della liberazione è nel futuro', true); return; }
+  var rec = (r.dataOra||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if(rec && iso < rec[3]+'-'+rec[2]+'-'+rec[1]){ toast('La liberazione non può essere prima del recupero ('+rec[0]+')', true); return; }
+  if(!(quanti>=1 && quanti<=st.rimasti)){ toast('Scrivi quanti animali sono stati liberati (da 1 a '+st.rimasti+')', true); return; }
+  liberaInCorso = true;
+  loading(true);
+  try {
+    var res = await fetch(URL_GS, {method:'POST', body:JSON.stringify({
+      tipo:'LIBERA_CRAS', numeroPratica:r.numeroPratica, luogo:luogo, data:iso.split('-').reverse().join('/'),
+      nLiberati:quanti, note:document.getElementById('liberaNote').value.trim(), idInvio:liberaIdInvio, idToken:idTokenCorrente
+    })});
+    var d = await res.json();
+    if(d.status==='ok' && d.liberato){
+      if(d.giaRegistrata) await caricaStoricoCrasSilente(r); // salvata al tentativo prima: rileggi la pratica
+      else { r.note = d.note; r.esito = d.esito; r.luogoLiberazione = d.luogoLiberazione; }
+      chiudiModalLibera();
+      cercaPersonaCras();
+      loadStats();
+      toast('🌿 Liberazione registrata: '+r.numeroPratica);
+    } else {
+      toast(d.status==='ok' ? 'Funzione non ancora attiva sul foglio: avvisa l\'amministratore' : 'Errore: '+(d.message||'?'), true);
+    }
+  } catch(e) {
+    toast('Nessuna connessione: liberazione NON registrata, riprova', true);
+  } finally {
+    liberaInCorso = false;
+    loading(false);
+  }
+}
+
+// Rilegge dal foglio la pratica appena modificata
+async function caricaStoricoCrasSilente(r){
+  try {
+    var res = await fetch(URL_GS+'?action=storico&idToken='+encodeURIComponent(idTokenCorrente));
+    var d = await res.json();
+    var nuovo = (d.cras||[]).filter(function(x){ return x.numeroPratica===r.numeroPratica; })[0];
+    if(nuovo) Object.assign(r, nuovo);
+  } catch(e) {}
+}
+
 function apriModalDecesso(idx){
   var r = risultatiCrasCorrenti[idx];
   if(!r){ toast('Errore: pratica non trovata', true); return; }
@@ -3084,7 +3204,7 @@ function apriModalDecesso(idx){
   document.getElementById('decessoInfoAnimale').textContent =
     (r.animale||'—')+' — N. Pratica '+(r.numeroPratica||'—')+' — '+(r.dataOra||'');
   document.getElementById('decessoNoteExtra').value = '';
-  var capi = parseInt(r.nCapi)||1;
+  var stD = statoCras(r), capi = stD.capi - stD.morti; // quelli non ancora segnati morti
   document.getElementById('decessoQuantiGroup').style.display = capi>1 ? 'block' : 'none';
   document.getElementById('decessoQuantiLabel').textContent = 'Quanti animali sono morti (su '+capi+')';
   document.getElementById('decessoQuanti').max = capi;
@@ -3102,7 +3222,7 @@ async function confermaSegnalazioneDecesso(){
   if(decessoInCorso){ return; } // blocca doppio click
   if(!decessoRecordCorrente){ toast('Errore: nessuna pratica selezionata', true); return; }
   var r = decessoRecordCorrente;
-  var capiPratica = parseInt(r.nCapi)||1;
+  var stD = statoCras(r), capiPratica = stD.capi - stD.morti;
   var nDeceduti = capiPratica>1 ? parseInt(document.getElementById('decessoQuanti').value) : 1;
   if(!(nDeceduti>=1 && nDeceduti<=capiPratica)){ toast('Scrivi quanti animali sono morti (da 1 a '+capiPratica+')', true); return; }
   decessoInCorso = true;
@@ -3137,6 +3257,7 @@ async function confermaSegnalazioneDecesso(){
     if(ok){
       if(ultimoNumeroPraticaGenerato) numPraticaIzp = ultimoNumeroPraticaGenerato; // il numero vero dato dal foglio
       await segnalaDecessoSuCras(r.numeroPratica, numPraticaIzp, nDeceduti);
+      await caricaStoricoCrasSilente(r);
       loadStats();
       toast('☠️ Decesso registrato in IZP: '+numPraticaIzp);
       chiudiModalDecesso();
